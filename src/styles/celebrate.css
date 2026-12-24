@@ -1,0 +1,22 @@
+/* The streak moment always happens in the dark, whatever the theme. */
+html[data-screen='celebrate'] { background: #121013; }
+html[data-screen='celebrate'] .room { background: radial-gradient(90% 55% at 50% 34%, #241a1c, #151216 60%, #100f12); }
+.celebrate { min-height: 100%; color: #fff; --ink: #fff; --ink-2: rgb(255 255 255 / .7); --ink-3: rgb(255 255 255 / .5); --track: rgb(255 255 255 / .1); --track-edge: inset 0 1px 1px rgb(255 255 255 / .1); text-align: center; overflow: clip; }
+.celebrate::before { content: ''; position: fixed; inset: 0; background: radial-gradient(70% 42% at 50% 36%, rgb(255 74 28 / .34), transparent); opacity: 0; transition: opacity 1s; pointer-events: none; }
+.celebrate.warm::before { opacity: 1; }
+.celebrate-top { position: relative; padding-top: clamp(40px, 8.5vh, 130px); }
+.pit { position: relative; width: 220px; height: 290px; margin: 0 auto -6px; }
+.pit-flame { position: absolute; inset: auto 0 0; transform-origin: 50% 84.6%; }
+.celebrate .flame { width: 220px; }
+.celebrate .flame-cold path:nth-of-type(1) { fill: #4a464c; } .celebrate .flame-cold path:nth-of-type(2) { fill: #343136; } .celebrate .flame-cold path:nth-of-type(3) { fill: #4f4b52; }
+.pit-shadow { position: absolute; left: 50%; bottom: 0; width: 130px; height: 16px; margin-left: -65px; border-radius: 50%; background: #000; opacity: .5; filter: blur(5px); }
+.pit-ring { position: absolute; left: 50%; bottom: -150px; width: 340px; height: 340px; border-radius: 50%; border: 40px solid #ffb48a; opacity: 0; clip-path: inset(0 0 50% 0); }
+.trail { position: absolute; left: 50%; bottom: 0; width: 110px; height: 110px; border-radius: 50%; border: 11px solid transparent; border-top-color: var(--c); filter: drop-shadow(0 0 8px var(--c)); }
+.celebrate .streak-number { font-size: 118px; color: rgb(255 255 255 / .2); }
+.celebrate .streak-words { font-size: 25px; font-weight: 600; color: #ff8a4a; }
+.celebrate-rest { padding: 30px 26px 10px; display: grid; gap: 22px; }
+.celebrate-text { font-size: 18px; color: var(--ink-2); max-width: 300px; margin: 0 auto; }
+.cta.fire { background: linear-gradient(175deg, #ff8a2a, #ff3a3f); color: #2b0600; font-weight: 700; --press-light: #fff; box-shadow: inset 0 1.5px 1px rgb(255 235 210 / .9), 0 20px 34px -12px rgb(255 70 40 / .7); }
+.week.swept::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; border-radius: 20px; background: linear-gradient(100deg, transparent 38%, rgb(255 255 255 / .75) 50%, transparent 62%) no-repeat 130% 0 / 60% 100%; mix-blend-mode: soft-light; animation: sweep .8s ease-out both; pointer-events: none; }
+@keyframes sweep { from { background-position: 230% 0; opacity: 1; } 85% { opacity: 1; } to { background-position: -130% 0; opacity: 0; } }
+@media (max-height: 720px) { .celebrate-top { padding-top: 30px; } .pit { height: 220px; } .celebrate .flame { width: 160px; margin: 0 auto; } .celebrate .streak-number { font-size: 88px; } .celebrate-rest { padding-top: 18px; gap: 14px; } }

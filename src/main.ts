@@ -1,0 +1,84 @@
+import './styles/index.ts';
+import { flow } from './app.ts';
+import { recordRound, summarise } from './core/progress.ts';
+import type { Answered } from './core/types.ts';
+import { openTab, start, TABS, type Route, type Screen, type Tab } from './router.ts';
+import { celebrateScreen } from './screens/celebrate.ts';
+import { homeScreen } from './screens/home.ts';
+import { practiceScreen } from './screens/practice.ts';
+import { resultsScreen } from './screens/results.ts';
+import { settingsScreen } from './screens/settings.ts';
+import { setupScreen } from './screens/setup.ts';
+import { statsScreen } from './screens/stats.ts';
+import { streakScreen } from './screens/streak.ts';
+import { feedback } from './services/feedback.ts';
+import { keepData, store } from './services/store.ts';
+import { onUpdateState, startUpdates } from './services/updates.ts';
+import { h } from './ui/dom.ts';
+import { icon } from './ui/icons.ts';
+import { lens } from './ui/lens.ts';
+import { toast } from './ui/sheet.ts';
+
+function build(route: Route): Screen {
+  switch (route.name) {
+    case 'home': return homeScreen();
+    case 'setup': return setupScreen(route.op);
+    case 'practice': return practiceScreen();
+    case 'results': return resultsScreen();
+    case 'celebrate': return celebrateScreen();
+    case 'streak': return streakScreen();
+    case 'stats': return statsScreen();
+    case 'settings': return settingsScreen();
+  }
+}
+
+// ---- Tab bar ----
+const NAMES: Record<Tab, string> = { home: 'Practise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
+const tabs = lens({
+  kind: 'tabs', label: 'Main', index: 0, magnify: 1.2, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
+  items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(t === 'home' ? 'practise' : t))),
+});
+const bar = h('div', { class: 'tabbar' }, tabs.el);
+document.body.append(bar);
+function onRoute(route: Route): void {
+  const at = TABS.indexOf(route.name as Tab);
+  bar.toggleAttribute('inert', at < 0);
+  document.documentElement.classList.toggle('no-tabs', at < 0);
+  if (at >= 0 && tabs.index !== at) tabs.set(at);
+  paintTheme();
+}
+
+// ---- Theme ----
+function paintTheme(): void {
+  const root = document.documentElement, dark = store.data.settings.theme === 'dark';
+  root.dataset.look = dark ? 'dark' : 'light';
+  const scene = root.dataset.screen;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#34373D' : '#EDEEF0');
+}
+store.subscribe((now, before) => { if (now.settings.theme !== before.settings.theme) paintTheme(); });
+
+// ---- A round the phone closed half way: keep its answers. It does not count as finished. ----
+const live = store.takeLive();
+if (live?.answers.length) {
+  const answers: Answered[] = live.answers.map(({ p, picked, ms }) => ({ question: { ...p, options: [] }, picked, ms, correct: picked === p.answer }));
+  const { goal, track } = store.data.settings;
+  store.update({ progress: recordRound(store.data.progress, summarise(live.op, live.config, answers, false, Date.now()), answers, live.day, goal, track).progress });
+}
+
+addEventListener('pointerdown', () => { feedback.unlock(); keepData(); }, { once: true });
+start(build, onRoute);
+if (!store.canSave) toast('This browser is blocking storage, so progress won’t be saved.', undefined, 9000);
+
+void startUpdates();
+let told = false;
+onUpdateState((u) => {
+  // Never interrupts a round: the message waits for a screen with tabs.
+  if (u.kind !== 'available' || told) return;
+  const tell = (): void => {
+    if (document.documentElement.dataset.screen === 'settings') { told = true; return; }
+    if (document.documentElement.classList.contains('no-tabs') || flow.celebrateGoal) { setTimeout(tell, 4000); return; }
+    told = true;
+    toast(`Version ${u.release.version} is ready`, { label: 'See update', run: () => openTab('settings') }, 9000);
+  };
+  tell();
+});

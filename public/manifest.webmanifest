@@ -1,0 +1,24 @@
+{
+  "name": "Reckon",
+  "short_name": "Reckon",
+  "description": "Quick mental calculation practice. Works offline.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#DADDE1",
+  "theme_color": "#EDEEF0",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Addition", "url": "./#/setup/add" },
+    { "name": "Subtraction", "url": "./#/setup/sub" },
+    { "name": "Multiplication", "url": "./#/setup/mul" },
+    { "name": "Division", "url": "./#/setup/div" }
+  ]
+}

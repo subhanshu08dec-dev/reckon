@@ -1,0 +1,18 @@
+{
+  "name": "reckon",
+  "version": "1.0.0",
+  "description": "Mental calculation practice. Installable, works offline.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "build": "node scripts/build.mjs",
+    "preview-file": "node scripts/build.mjs --single",
+    "test": "node scripts/test.mjs",
+    "types": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}
