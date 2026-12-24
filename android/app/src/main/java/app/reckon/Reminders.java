@@ -50,6 +50,8 @@ public class Reminders extends BroadcastReceiver {
     String action = in.getAction();
     if (DAILY.equals(action)) post(c, false);
     else if (SNOOZE.equals(action)) snooze(c, in.getIntExtra("id", -1));
+    Living.refresh(c);
+    if (Living.CHANGE.equals(action)) return;
     arm(c); // after a restart, an update, a new time or time zone, and for tomorrow
     job(c);
   }
@@ -104,6 +106,7 @@ public class Reminders extends BroadcastReceiver {
         arm(this);
         if (!LocalTime.now().isBefore(time(this))) post(this, false);
         daily(this);
+        Living.refresh(this);
         jobFinished(p, false);
       }).start();
       return true;
@@ -143,7 +146,7 @@ public class Reminders extends BroadcastReceiver {
     }
   }
   static PendingIntent open(Context c, int id) {
-    Intent in = new Intent(c, MainActivity.class).setAction(MainActivity.OPEN).setData(Uri.parse("reckon:" + id)).putExtra("id", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    Intent in = new Intent(c, Main.class).setAction(Main.OPEN).setData(Uri.parse("reckon:" + id)).putExtra("id", id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
     return PendingIntent.getActivity(c, id, in, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
   }
   static PendingIntent snoozeIntent(Context c, int id) {

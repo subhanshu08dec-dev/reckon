@@ -1,5 +1,6 @@
 import { flow, sizeText } from '../app.ts';
 import { dayKey } from '../core/dates.ts';
+import { occasion } from '../core/occasion.ts';
 import { currentStreak } from '../core/progress.ts';
 import { isDue } from '../core/revision.ts';
 import { OPS, OP_INFO, type Op } from '../core/types.ts';
@@ -22,6 +23,9 @@ export function homeScreen(): Screen {
 
   const chip = pressable(h('button', { class: `streak-chip${day?.done ? ' is-lit' : ''}`, 'aria-label': `${plural(streak, 'day')} streak`, on: { click: () => openTab('streak') } }, smallFlame(), h('b', null, streak)), { grow: 1.1 });
 
+  // The logo and the greeting follow the time of day and festivals, like the app icon.
+  const now = occasion(new Date()), mark = h('img', { class: 'mark', src: `marks/${now.art}.webp`, alt: '', width: 46, height: 46 });
+
   // The day's practice as a tube that fills from red to green.
   const mood: Mood = asked >= goal ? 'happy' : asked ? 'calm' : 'asleep';
   const bead = new Bead(celebrate ? 'calm' : mood), count = new Roll(from, 'num');
@@ -40,7 +44,7 @@ export function homeScreen(): Screen {
   const due = store.data.revision.topics.filter((t) => isDue(t, today)).length;
   const reviseRow = due > 0 && pressable(h('button', { class: 'random  card revise-row', 'data-op': 'rev', on: { click: () => openTab('revise') } }, h('i', { class: 'op-dot' }, icon('revise')), h('span', { class: 'random-text' }, h('b', null, `${plural(due, 'topic')} to revise`), h('small', null, 'Due today')), icon('next')), { grow: 1.02 });
   const el = h('main', { class: 'page home' },
-    h('header', { class: 'top' }, h('h1', { class: 'wordmark' }, 'Reckon'), chip),
+    h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, now.hello))), chip),
     card, reviseRow, h('div', { class: 'ops' }, cards), random);
 
   let timer = 0;

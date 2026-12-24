@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.7.0
+
+- A living app icon: it changes for morning, afternoon and night, and dresses up for Indian festivals.
+- The logo and greeting on Home change with it.
+- You can turn the changing icon off in Settings, under Appearance.
+
 ## 1.6.0
 
 - The tab bar, its lens and the blur under the clock are now drawn by the phone's graphics chip, so they stay smooth while pages load (Android 13 and later).

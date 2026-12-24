@@ -2,9 +2,10 @@ declare const __VERSION__: string;
 declare const __BUILD__: string;
 /** True in the single-file preview, which has no service worker. */
 declare const __SINGLE__: boolean;
-/** Present only inside the Android app. See MainActivity.java. */
+/** Present only inside the Android app. See Main.java. */
 interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean): void; update(address: string): void;
   phoneDark(): boolean;
+  /** Whether the app icon follows the day, and whether a round is running that must not be interrupted. */ living?(on: boolean, busy: boolean): void;
   /** True when Android draws the tab bar itself. See GlassBar.java. */ glass?(): boolean;
   /** The open tab, or -1 for none. `covered` while a sheet lies over the bar. */ bar(tab: number, dark: boolean, covered: boolean): void;
   /** How far the page is scrolled under the clock, 0 to 1. */ edge(amount: number, tinted: boolean): void;

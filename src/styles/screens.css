@@ -1,5 +1,9 @@
 /* ---- Home ---- */
-.home .top .wordmark { font-size: 36px; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand .mark { flex: none; display: block; width: 46px; height: 46px; animation: mark-in .5s var(--snap) backwards; }
+@keyframes mark-in { from { transform: scale(.7) rotate(-8deg); opacity: 0; } }
+.home .top .wordmark { font-size: 27px; }
+.hello { color: var(--ink-2); font-size: 14px; line-height: 1.25; margin-top: 2px; }
 .streak-chip { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 17px 0 12px; border-radius: 23px; font-size: 18px; --press-light: rgb(255 255 255 / .75); }
 .streak-chip b { font-weight: 700; }
 .mini-flame { width: 19px; height: 27px; }

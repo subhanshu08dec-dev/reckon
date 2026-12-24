@@ -39,7 +39,7 @@ import java.util.Arrays;
 import java.util.Collections;
 
 /** Shows the bundled app from a private https address, so saved progress belongs to one stable origin. */
-public class MainActivity extends Activity {
+public class Main extends Activity {
   static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
   static final String INSTALL = "app.reckon.INSTALL", FROM = "https://github.com/" + BuildConfig.REPO + "/releases/download/";
   static final String OPEN = "app.reckon.OPEN";
@@ -137,9 +137,11 @@ public class MainActivity extends Activity {
   }
   void back() { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override public void onBackPressed() { back(); }
+  @Override protected void onStart() { super.onStart(); Living.visible = true; }
+  @Override protected void onStop() { super.onStop(); Living.visible = false; if (!isChangingConfigurations()) Living.refresh(this); }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
   @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-  @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
+  @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } Living.busy = false; super.onDestroy(); }
 
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
   @Override protected void onActivityResult(int what, int result, Intent data) {
@@ -167,7 +169,7 @@ public class MainActivity extends Activity {
       Uri u = r.getUrl();
       if (!HOST.equals(u.getHost())) return null;
       String p = u.getPath() == null || "/".equals(u.getPath()) ? "/index.html" : u.getPath();
-      try { return new WebResourceResponse(type(p), p.endsWith(".woff2") || p.endsWith(".png") ? null : "utf-8", getAssets().open("www" + p)); }
+      try { return new WebResourceResponse(type(p), p.endsWith(".woff2") || p.endsWith(".png") || p.endsWith(".webp") ? null : "utf-8", getAssets().open("www" + p)); }
       catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), null); }
     }
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
@@ -180,7 +182,7 @@ public class MainActivity extends Activity {
   }
   static String type(String p) {
     return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2"
-      : p.endsWith(".png") ? "image/png" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
+      : p.endsWith(".png") ? "image/png" : p.endsWith(".webp") ? "image/webp" : p.endsWith(".json") ? "application/json" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
   }
 
   /* ---- Updates from this project's GitHub releases ---- */
@@ -215,7 +217,7 @@ public class MainActivity extends Activity {
           s.fsync(out);
         }
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-        s.commit(PendingIntent.getActivity(this, id, new Intent(this, MainActivity.class).setAction(INSTALL), flags).getIntentSender());
+        s.commit(PendingIntent.getActivity(this, id, new Intent(this, Main.class).setAction(INSTALL), flags).getIntentSender());
       }
     } catch (IOException | RuntimeException e) {
       if (id >= 0) try { pi.abandonSession(id); } catch (RuntimeException x) { /* already gone */ }
@@ -240,13 +242,15 @@ public class MainActivity extends Activity {
     @JavascriptInterface public boolean glass() { return bar != null; }
     @JavascriptInterface public void bar(int tab, boolean dark, boolean covered) { runOnUiThread(() -> { if (bar != null) bar.state(tab, dark, covered); }); }
     @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
+    /** Whether the app icon may change with the day, and whether a round is running. */
+    @JavascriptInterface public void living(boolean on, boolean busy) { Living.set(Main.this, on); Living.busy = busy; }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }
     @JavascriptInterface public boolean phoneDark() { return (getApplicationContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
-    @JavascriptInterface public void sync(String plan, String backup) { Reminders.sync(MainActivity.this, plan, backup); }
-    @JavascriptInterface public String takeSnoozes() { return Reminders.takeSnoozes(MainActivity.this); }
+    @JavascriptInterface public void sync(String plan, String backup) { Reminders.sync(Main.this, plan, backup); }
+    @JavascriptInterface public String takeSnoozes() { return Reminders.takeSnoozes(Main.this); }
     @JavascriptInterface public String health() {
       boolean battery = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
-      return "{\"notify\":" + Reminders.allowed(MainActivity.this) + ",\"exact\":" + Reminders.exact(MainActivity.this) + ",\"battery\":" + battery + "}";
+      return "{\"notify\":" + Reminders.allowed(Main.this) + ",\"exact\":" + Reminders.exact(Main.this) + ",\"battery\":" + battery + "}";
     }
     @JavascriptInterface public void fix(String what) {
       runOnUiThread(() -> {
@@ -259,7 +263,7 @@ public class MainActivity extends Activity {
         } else settings(Settings.ACTION_APP_NOTIFICATION_SETTINGS, false);
       });
     }
-    @JavascriptInterface public void testReminder() { if (Reminders.allowed(MainActivity.this)) Reminders.post(MainActivity.this, true); else fix("notify"); }
+    @JavascriptInterface public void testReminder() { if (Reminders.allowed(Main.this)) Reminders.post(Main.this, true); else fix("notify"); }
     @JavascriptInterface public void save(String name, String type, String text) {
       runOnUiThread(() -> {
         pending = text;
@@ -281,16 +285,16 @@ public class MainActivity extends Activity {
       });
     }
     @JavascriptInterface public String backups() {
-      String[] all = Reminders.folder(MainActivity.this).list((d, n) -> n.endsWith(".json") && !n.equals("latest.json"));
+      String[] all = Reminders.folder(Main.this).list((d, n) -> n.endsWith(".json") && !n.equals("latest.json"));
       if (all == null) return "[]";
       Arrays.sort(all, java.util.Collections.reverseOrder());
       return new org.json.JSONArray(Arrays.asList(all)).toString();
     }
     @JavascriptInterface public String readBackup(String name) {
-      try { return new String(Files.readAllBytes(new File(Reminders.folder(MainActivity.this), new File(name).getName()).toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return ""; }
+      try { return new String(Files.readAllBytes(new File(Reminders.folder(Main.this), new File(name).getName()).toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return ""; }
     }
-    @JavascriptInterface public void safety(String text) throws IOException { Reminders.write(new File(Reminders.folder(MainActivity.this), "safety.json"), text); }
-    @JavascriptInterface public void look(boolean dark) { runOnUiThread(() -> MainActivity.this.look(dark)); }
+    @JavascriptInterface public void safety(String text) throws IOException { Reminders.write(new File(Reminders.folder(Main.this), "safety.json"), text); }
+    @JavascriptInterface public void look(boolean dark) { runOnUiThread(() -> Main.this.look(dark)); }
     @JavascriptInterface public void update(String address) {
       if (loading || !address.startsWith(FROM)) return;
       loading = true;
