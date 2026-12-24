@@ -48,6 +48,8 @@ public class MainActivity extends Activity {
   ValueCallback<Uri[]> picker;
   WebView web;
   FrameLayout root;
+  /** Null before Android 13, or if this phone's graphics cannot run it. Then the page draws its own tab bar. */
+  GlassBar bar;
   int top, bottom;
   volatile boolean loading;
 
@@ -55,8 +57,15 @@ public class MainActivity extends Activity {
     super.onCreate(state);
     look(false);
     if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
-    root = new FrameLayout(this);
+    root = Build.VERSION.SDK_INT >= 33 ? new GlassBar.Stage(this) : new FrameLayout(this);
     setContentView(root);
+    if (Build.VERSION.SDK_INT >= 33) try {
+      bar = new GlassBar(this, new GlassBar.Host() {
+        @Override public void chosen(int tab) { if (web != null) web.evaluateJavascript("window.__tab&&window.__tab(" + tab + ")", null); }
+        @Override public void passed() { if (web != null) web.evaluateJavascript("window.__tick&&window.__tick()", null); }
+      });
+      ((GlassBar.Stage) root).bar = bar;
+    } catch (RuntimeException e) { android.util.Log.w("Reckon", "No native glass", e); }
     root.setOnApplyWindowInsetsListener((v, in) -> {
       if (Build.VERSION.SDK_INT >= 30) {
         android.graphics.Insets b = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -86,7 +95,7 @@ public class MainActivity extends Activity {
   }
 
   void open(String link) {
-    web = new WebView(this);
+    if (bar != null) { GlassBar.Page p = new GlassBar.Page(this); p.bar = bar; web = p; } else web = new WebView(this);
     web.setBackgroundColor(Color.TRANSPARENT);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
     web.setVerticalScrollBarEnabled(false);
@@ -107,9 +116,15 @@ public class MainActivity extends Activity {
       }
     });
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    if (bar != null) {
+      if (bar.getParent() == null) root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+      bar.bringToFront();
+      bar.over(web);
+    }
     web.loadUrl(HOME + link);
   }
   void insets() {
+    if (bar != null) { bar.topInset = top; bar.insets(bottom); }
     if (web == null) return;
     float d = getResources().getDisplayMetrics().density;
     web.evaluateJavascript("document.documentElement.style.setProperty('--safe-top','" + Math.round(top / d) + "px');document.documentElement.style.setProperty('--safe-bottom','" + Math.round(bottom / d) + "px')", null);
@@ -222,6 +237,9 @@ public class MainActivity extends Activity {
   /** window.Shell in the web code. Only bundled pages are ever loaded, so no other site can reach it. */
   class Shell {
     @JavascriptInterface public int build() { return BuildConfig.VERSION_CODE; }
+    @JavascriptInterface public boolean glass() { return bar != null; }
+    @JavascriptInterface public void bar(int tab, boolean dark, boolean covered) { runOnUiThread(() -> { if (bar != null) bar.state(tab, dark, covered); }); }
+    @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }
     @JavascriptInterface public boolean phoneDark() { return (getApplicationContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     @JavascriptInterface public void sync(String plan, String backup) { Reminders.sync(MainActivity.this, plan, backup); }

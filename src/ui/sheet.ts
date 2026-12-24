@@ -3,6 +3,8 @@ import { h } from './dom.ts';
 import { animate, EASE } from './motion.ts';
 
 export interface Sheet { close: () => void }
+/** Told when the first sheet opens and when the last one starts to close. */
+export const covers = { count: 0, changed: (): void => undefined };
 
 /** A glass panel from the bottom. Closes by dragging down, tapping outside, Escape, or the back button. */
 export function openSheet(title: string, content: (close: () => void) => (Node | string)[], onClose?: () => void): Sheet {
@@ -11,6 +13,7 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
   const close = (): void => {
     if (!open) return;
     open = false;
+    covers.count--; covers.changed();
     unblock();
     removeEventListener('keydown', key);
     const y = panel.getBoundingClientRect().height;
@@ -57,6 +60,7 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
   panel.addEventListener('pointercancel', end);
 
   document.body.append(wrap);
+  covers.count++; covers.changed();
   animate(shade, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'none' });
   animate(panel, [{ transform: 'translateY(100%)', opacity: 1 }, { transform: 'none', opacity: 1 }], { ease: EASE.snap, fill: 'none' });
   panel.focus({ preventScroll: true });

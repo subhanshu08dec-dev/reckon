@@ -23,6 +23,20 @@ let entry: Entry = { route: { name: 'home' }, depth: 0 };
 /** Some previews forbid history. Then the app navigates by itself and only the phone's back button is lost. */
 let locked = false;
 const blockers: (() => void)[] = [];
+/** Stepping back through history takes the browser a moment. A tab tapped meanwhile waits for it, the last one wins. */
+let stepping = 0, next: Tab | null = null;
+function step(by: number): void {
+  if (stepping) return;
+  stepping = window.setTimeout(stepped, 500);
+  history.go(by);
+}
+function stepped(): void {
+  clearTimeout(stepping);
+  stepping = 0;
+  const tab = next;
+  next = null;
+  if (tab) openTab(tab);
+}
 
 const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
@@ -40,6 +54,19 @@ export function blockBack(close: () => void): () => void {
   return () => { const i = blockers.indexOf(close); if (i >= 0) blockers.splice(i, 1); };
 }
 
+/** Tabs cross-fade in place: the old screen lies on top and fades. Cheap enough to never drop a frame. */
+function crossFade(swap: () => void): void {
+  const old = screen?.el, ghost = document.createElement('div');
+  if (old) {
+    ghost.className = 'ghost'; ghost.inert = true;
+    old.style.translate = `0 ${-host.scrollTop}px`;
+    ghost.append(old);
+  }
+  swap();
+  if (!old) return;
+  host.after(ghost);
+  animate(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'linear' }).finished.finally(() => ghost.remove());
+}
 function show(move: Move, shared?: Shared): void {
   const swap = (): void => {
     screen?.leave?.();
@@ -49,6 +76,12 @@ function show(move: Move, shared?: Shared): void {
     root.dataset.screen = entry.route.name;
     onChange(entry.route);
   };
+  if (move === 'tab' && !reducedMotion() && !document.hidden) {
+    crossFade(swap);
+    // First the new screen, then its own animations.
+    requestAnimationFrame(() => screen?.enter?.());
+    return;
+  }
   if (!document.startViewTransition || reducedMotion() || document.hidden) {
     swap();
     animate(host, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'none' });
@@ -68,14 +101,15 @@ export type Shared = Record<string, HTMLElement | null>;
 
 export function push(route: Route, shared?: Shared): void { entry = { route, depth: entry.depth + 1 }; save('pushState'); show('push', shared); }
 export function replace(route: Route, move: Move = 'fade'): void { entry = { route, depth: entry.depth }; save('replaceState'); show(move); }
-export function back(): void { if (locked) { entry.depth = 0; replace({ name: 'home' }, 'pop'); } else if (entry.depth > 0) history.back(); else if (entry.route.name !== 'home') replace({ name: 'home' }, 'pop'); }
+export function back(): void { if (locked) { entry.depth = 0; replace({ name: 'home' }, 'pop'); } else if (entry.depth > 0) step(-1); else if (entry.route.name !== 'home') replace({ name: 'home' }, 'pop'); }
 /** Draws the current screen again after its data changed underneath it. */
 export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); host.scrollTop = top; screen.enter?.(); }
-export function home(): void { if (entry.depth > 0 && !locked) history.go(-entry.depth); else replace({ name: 'home' }, 'pop'); }
+export function home(): void { if (entry.depth > 0 && !locked) step(-entry.depth); else replace({ name: 'home' }, 'pop'); }
 export function openTab(name: Tab): void {
+  if (stepping) { next = name; return; }
   if (entry.route.name === name) { host.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   root.dataset.dir = TABS.indexOf(name) > TABS.indexOf(entry.route.name as Tab) ? 'right' : 'left';
-  if (name === 'home') { entry.depth > 0 && !locked ? history.go(-entry.depth) : replace({ name }, 'tab'); return; }
+  if (name === 'home') { entry.depth > 0 && !locked ? step(-entry.depth) : replace({ name }, 'tab'); return; }
   const first = entry.depth === 0;
   entry = { route: { name }, depth: Math.max(1, entry.depth) };
   save(first ? 'pushState' : 'replaceState');
@@ -97,11 +131,12 @@ export function start(makeScreen: typeof build, changed: typeof onChange): void 
     // No state means a link or home-screen shortcut was opened while the app was already running.
     const opened = e.state === null, to: Entry = opened ? { route: fromHash(), depth: entry.depth + 1 } : (e.state as Entry);
     const blocker = blockers.at(-1);
-    if (blocker || screen?.back?.()) { save('pushState'); blocker?.(); return; }
+    if (blocker || screen?.back?.()) { save('pushState'); blocker?.(); if (stepping) stepped(); return; }
     const from = entry.route.name;
     entry = to.route.name === 'practice' || to.route.name === 'results' || to.route.name === 'celebrate' ? { route: { name: 'home' }, depth: to.depth } : to;
     if (opened) save('replaceState');
     root.dataset.dir = 'left';
     show(TABS.includes(from as Tab) ? 'tab' : 'pop');
+    if (stepping) stepped();
   });
 }

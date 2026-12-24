@@ -5,6 +5,8 @@ body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 400 16px
 .room { position: fixed; inset: 0; background: var(--room); }
 #screen { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; view-transition-name: screen; }
 #screen::-webkit-scrollbar { display: none; }
+/* The screen that is leaving, while tabs cross-fade. */
+.ghost { position: fixed; inset: 0; overflow: hidden; pointer-events: none; will-change: opacity; background: var(--room); }
 button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; text-align: inherit; }
 button:disabled { cursor: default; }
 i { font-style: normal; }
@@ -41,15 +43,10 @@ html[data-nav='push']::view-transition-old(screen) { animation: leave-back 260ms
 html[data-nav='push']::view-transition-new(screen) { animation: arrive-front 460ms cubic-bezier(.2, 1, .3, 1) both; }
 html[data-nav='pop']::view-transition-old(screen) { animation: leave-front 240ms cubic-bezier(.4, 0, .8, .5) both; }
 html[data-nav='pop']::view-transition-new(screen) { animation: arrive-back 420ms cubic-bezier(.2, 1, .3, 1) both; }
-html[data-nav='tab']::view-transition-old(screen) { animation: fade-out 150ms linear both; }
-html[data-nav='tab']::view-transition-new(screen) { animation: fade-in 190ms linear both; }
 @keyframes leave-back { to { opacity: 0; transform: scale(.94); } }
 @keyframes arrive-front { from { opacity: 0; transform: translateY(44px) scale(.97); } }
 @keyframes leave-front { to { opacity: 0; transform: translateY(50px) scale(.97); } }
 @keyframes arrive-back { from { opacity: 0; transform: scale(.94); } }
-/* Tabs cross-fade in place. Only going deeper or back moves the page. */
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes fade-in { from { opacity: 0; } }
 /* A card grows into the coloured top of its set-up screen. */
 ::view-transition-group(hero) { border-radius: 26px; overflow: clip; animation-duration: 520ms; z-index: 1; }
 ::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }

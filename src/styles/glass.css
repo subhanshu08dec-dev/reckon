@@ -70,6 +70,12 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 /* The tab you are on keeps its colour until another one is chosen. */
 .lens-tabs [aria-current] .tab, .lens-seen .tab { color: var(--accent); font-weight: 600; }
 
+/* Android draws the bar and the blur under the clock itself. */
+.native-bar .edge-top { display: none; }
+.native-bar .tabbar { opacity: 0; view-transition-name: none !important; }
+.native-bar .lens-tabs { pointer-events: none; }
+.native-bar .tabbar * { backdrop-filter: none !important; }
+
 /* ---- Edges of the screen ---- */
 .edge { position: fixed; left: 0; right: 0; z-index: 9; pointer-events: none; }
 /* Scrolled content blurs more and more, and fades, before it reaches the clock and the battery. */
@@ -81,6 +87,7 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .edge-top i:nth-child(4) { --b: 5.6px; --from: 24%; --to: 58%; }
 .edge-top i:nth-child(5) { --b: 11px; --from: 6%; --to: 44%; }
 .edge-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(var(--haze) / .96), rgb(var(--haze) / .9) 30%, rgb(var(--haze) / .62) 52%, rgb(var(--haze) / .22) 78%, rgb(var(--haze) / 0)); }
+html[data-screen='topic'] .edge-top::after { display: none; }
 .edge-bottom { bottom: 0; height: calc(var(--safe-bottom) + 96px); background: linear-gradient(0deg, var(--floor), transparent); transition: opacity .25s; }
 .no-tabs .edge-bottom { opacity: 0; }
 

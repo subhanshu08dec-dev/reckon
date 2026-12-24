@@ -23,6 +23,8 @@ const SIZE: Record<Kind, (cell: number, H: number) => { rest: [number, number]; 
 };
 /** After a tap the glass rests this long on its new place before it settles. */
 const LINGER = 230;
+/** Goes up when a phone cannot keep pace: 1 leaves the symbols unbent, 2 also gives up the bend behind the lens. */
+let eased = 0;
 
 /**
  * The glass knob used by switches, pickers and the tab bar. At rest it is a plain knob. Touched, it swells
@@ -70,20 +72,22 @@ export function lens(o: LensOptions): Lens {
     const nowLive = t > 0.3;
     if (nowLive !== live) {
       live = nowLive;
-      view.style.filter = live && warp ? `url(#${warp})` : '';
+      view.style.filter = live && warp && !eased ? `url(#${warp})` : '';
       if (!live) glass.style.backdropFilter = '';
     }
     // While it swells the frost clears and the bend takes over.
-    if (live && warpBehind) { const frost = Math.round((1 - t) * 24) / 4; glass.style.backdropFilter = `${frost ? `blur(${frost}px) ` : ''}url(#${warpBehind}) var(--lens-look)`; }
+    if (live && warpBehind && eased < 2) { const frost = Math.round((1 - t) * 24) / 4; glass.style.backdropFilter = `${frost ? `blur(${frost}px) ` : ''}url(#${warpBehind}) var(--lens-look)`; }
     if (isSwitch) { el.style.setProperty('--on', clamp(tint.value, 0, 1).toFixed(3)); return; }
     // What the glass covers is cut out of the track, with a sharp edge, so nothing shows twice.
     const l = c - w / 2 - row.offsetLeft, r = l + w, top = (H - ht) / 2, b = top + ht, q = Math.min(w, ht) / 2;
     row.style.clipPath = `path(evenodd, "M-40 -40H${W + 40}V${H + 40}H-40ZM${l + q} ${top}H${r - q}A${q} ${q} 0 0 1 ${r - q} ${b}H${l + q}A${q} ${q} 0 0 1 ${l + q} ${top}Z")`;
     // The bar itself gives a little towards the finger.
-    if (kind === 'tabs') el.style.translate = `${((c - W / 2) / W) * 9 * t}px`;
+    if (kind === 'tabs' && !eased) el.style.translate = `${((c - W / 2) / W) * 9 * t}px`;
   };
+  let late = 0;
   const run = (): void => {
     stop ??= frames((dt) => {
+      if (live) { late = dt > 0.026 ? late + 1 : Math.max(0, late - 0.5); if (late > 7 && eased < 2) { eased++; late = 0; view.style.filter = ''; if (eased > 1) glass.style.backdropFilter = 'saturate(1.2)'; } }
       if (dragId === -1 && lift.target === 1 && performance.now() > holdUntil && Math.abs(x.value - x.target) < 3) lift.target = 0;
       if (isSwitch) tint.target = nearest(x.value);
       x.step(dt); lift.step(dt); tint.step(dt);
@@ -158,7 +162,7 @@ export function lens(o: LensOptions): Lens {
     dragId = -1;
     holdUntil = performance.now() + (dragged ? 40 : LINGER);
     if (e.type === 'pointercancel') { holdUntil = 0; move(index); }
-    else if (dragged) choose(nearest(x.value + x.velocity * 0.04));
+    else if (dragged) choose(nearest(x.target)); // Where the finger let go, not where the lens has got to.
     else choose(isSwitch ? 1 - index : nearest(e.clientX - track.getBoundingClientRect().left));
   };
   el.addEventListener('pointerup', end);

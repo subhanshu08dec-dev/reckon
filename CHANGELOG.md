@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.6.0
+
+- The tab bar, its lens and the blur under the clock are now drawn by the phone's graphics chip, so they stay smooth while pages load (Android 13 and later).
+- The lens no longer freezes or turns grey while a page opens.
+- Tabs cross-fade without holding anything else up.
+
 ## 1.5.0
 
 - The glass now really bends what is behind it on Android. Until now phones only got a plain blur.

@@ -21,7 +21,7 @@ import { h } from './ui/dom.ts';
 import { bendBar } from './ui/glass.ts';
 import { icon } from './ui/icons.ts';
 import { lens } from './ui/lens.ts';
-import { toast } from './ui/sheet.ts';
+import { covers, toast } from './ui/sheet.ts';
 
 function build(route: Route): Screen {
   switch (route.name) {
@@ -49,13 +49,29 @@ const tabs = lens({
 const bar = h('div', { class: 'tabbar' }, tabs.el);
 const edgeTop = h('div', { class: 'edge edge-top', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(() => h('i')));
 /** Nothing is blurred at the top of a page. It comes in over the first bit of scrolling. */
-function showEdge(): void { const at = Math.min(1, document.querySelector('#screen')!.scrollTop / 28); edgeTop.style.setProperty('--scrolled', String(at)); edgeTop.style.visibility = at ? '' : 'hidden'; }
+let shownEdge = -1;
+function showEdge(): void {
+  const at = Math.round(Math.min(1, document.querySelector('#screen')!.scrollTop / 28) * 20) / 20, scene = document.documentElement.dataset.screen ?? '', key = at + (scene === 'topic' ? 2 : 0);
+  if (key === shownEdge) return;
+  shownEdge = key;
+  if (shell) { shell.edge(at, scene !== 'topic'); return; }
+  edgeTop.style.setProperty('--scrolled', String(at)); edgeTop.style.visibility = at ? '' : 'hidden';
+}
 document.querySelector('#screen')!.addEventListener('scroll', showEdge, { passive: true });
 document.body.append(edgeTop, h('i', { class: 'edge edge-bottom' }), bar);
-bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);
+// In the Android app the same bar is drawn by the phone's graphics chip. The one here then only serves screen readers.
+const shell = window.Shell?.glass?.() ? window.Shell : null;
+document.documentElement.classList.toggle('native-bar', !!shell);
+if (!shell) bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);
+let tabAt = -1;
+const tellBar = (): void => { shell?.bar(tabAt, store.data.settings.theme === 'dark', covers.count > 0); };
+covers.changed = tellBar;
+window.__tab = (i) => { if (i !== tabAt) feedback.tap(); openTab(TABS[i]); };
+window.__tick = () => feedback.tick();
 function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name as Tab);
   bar.toggleAttribute('inert', at < 0);
+  tabAt = at;
   document.documentElement.classList.toggle('no-tabs', at < 0);
   if (at >= 0 && tabs.index !== at) tabs.set(at);
   paintTheme();
@@ -68,6 +84,7 @@ function paintTheme(): void {
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
   window.Shell?.look(dark || scene === 'celebrate');
+  tellBar();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#000000' : '#F2F2F7');
 }
 const phoneDark = matchMedia('(prefers-color-scheme: dark)');

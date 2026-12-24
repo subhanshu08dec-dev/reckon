@@ -6,7 +6,7 @@ jobs:
   look:
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    strategy: { fail-fast: false, matrix: { api: [33, 35] } }
+    strategy: { fail-fast: false, matrix: { api: [33, 35], mode: [native, web], exclude: [{ api: 33, mode: web }, { api: 35, mode: web }] } }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -16,7 +16,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.14.3 }
-      - run: gradle -p android :app:assembleDebug --console=plain -q
+      - if: matrix.mode == 'web'
+        run: sed -i 's/SDK_INT >= 33) try/SDK_INT >= 99) try/' android/app/src/main/java/app/reckon/MainActivity.java
+      - run: gradle -p android :app:assembleDebug :app:assembleRelease --console=plain -q
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -28,8 +30,8 @@ jobs:
           disable-animations: false
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node scripts/look/run.mjs
+          script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node scripts/look/run.mjs && bash scripts/look/release.sh
       - if: always()
         run: |
           git config user.name Claude && git config user.email noreply@anthropic.com
-          git checkout -q --orphan look-shots-${{ matrix.api }} && git rm -rqf --cached . && git add -f shots && git commit -qm shots && git push -qf origin look-shots-${{ matrix.api }}
+          git checkout -q --orphan look-shots-${{ matrix.api }}-${{ matrix.mode }} && git rm -rqf --cached . && git add -f shots && git commit -qm shots && git push -qf origin look-shots-${{ matrix.api }}-${{ matrix.mode }}
