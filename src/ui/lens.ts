@@ -19,7 +19,7 @@ export interface Lens { el: HTMLElement; readonly index: number; set(i: number, 
 const SIZE: Record<Kind, (cell: number, H: number) => { rest: [number, number]; full: [number, number]; zoom: number }> = {
   switch: () => ({ rest: [39, 24], full: [60, 38], zoom: 1 }),
   segment: (cell, H) => ({ rest: [cell, H - 6], full: [cell + 18, H + 16], zoom: 1.1 }),
-  tabs: (cell, H) => ({ rest: [cell, H - 8], full: [Math.max(cell * 1.36, 86), H + 17], zoom: 1.14 }),
+  tabs: (cell, H) => ({ rest: [Math.min(cell, H - 5), H - 8], full: [H + 19, H + 17], zoom: 1.16 }),
 };
 /** After a tap the glass rests this long on its new place before it settles. */
 const LINGER = 230;
