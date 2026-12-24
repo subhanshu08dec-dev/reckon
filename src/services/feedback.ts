@@ -58,10 +58,11 @@ function buzz(pattern: number | number[]): void {
   if (canVibrate && store.data.settings.haptics) try { navigator.vibrate(pattern); } catch { /* blocked by the browser */ }
 }
 
+let tapped = 0;
 export const feedback = {
   /** Browsers only start sound after a touch, so this runs on the first one. */
   unlock: (): void => { audio(); },
-  tap: (): void => { tone(1100, 0, 0.03, 0.05, 'sine', 700); buzz(6); },
+  tap: (): void => { if (performance.now() - tapped < 80) return; tapped = performance.now(); tone(1100, 0, 0.03, 0.05, 'sine', 700); buzz(6); },
   tick: (): void => { tone(1500, 0, 0.018, 0.035); buzz(4); },
   /** The pitch climbs with every right answer in a row. */
   right: (run: number): void => {

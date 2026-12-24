@@ -1,10 +1,11 @@
 import { addDays, dayKey, toDate } from '../core/dates.ts';
-import { accuracy, emptyDay, pace, totals, type DayRecord, type SessionRecord } from '../core/progress.ts';
+import { accuracy, pace, totals, type DayRecord, type SessionRecord } from '../core/progress.ts';
 import { isDue, isLifetime, KIND, revisionStreak, weekly } from '../core/revision.ts';
 import { OPS, OP_INFO } from '../core/types.ts';
 import { openTab, push, type Screen } from '../router.ts';
 import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
+import { Chart, type ChartData, type Point } from '../ui/chart.ts';
 import { h, percent, plural, seconds } from '../ui/dom.ts';
 import { icon, sign } from '../ui/icons.ts';
 import { segment } from '../ui/lens.ts';
@@ -12,26 +13,25 @@ import { animate, EASE } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
 import { longDay } from '../ui/week.ts';
 
-const DAYS = 14, PAGE = 8;
+const DAYS = 7, PAGE = 8;
 const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const timeOf = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 let view = 0;
 export function statsScreen(): Screen {
-  const pages = [practiceStats, revisionStats], hold = h('div'), pick = segment('Stats for', ['Practice', 'Revision'], view, (i) => { view = i; hold.replaceChildren(...pages[i]()); });
+  const pages = [practiceStats, revisionStats], hold = h('div'), pick = segment('Stats for', ['Practice', 'Revision'], view, (i) => { view = i; hold.replaceChildren(...pages[i]()); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'none' }); });
   pick.el.classList.add('wide');
   hold.append(...pages[view]());
   return { el: h('main', { class: 'page stats' }, h('header', { class: 'top' }, h('h1', null, 'Stats')), h('div', { class: 'stats-pick' }, pick.el), hold) };
 }
 function revisionStats(): HTMLElement[] {
-  const r = store.data.revision, now = dayKey(new Date()), active = r.topics.filter((t) => !t.archived), weeks = weekly(r, now), top = Math.max(5, ...weeks.map((w) => w.count));
+  const r = store.data.revision, now = dayKey(new Date()), active = r.topics.filter((t) => !t.archived), weeks = weekly(r, now, 8);
   if (!r.topics.length) return [h('section', { class: 'empty' }, new Bead('asleep', 'rev').el, h('h2', null, 'Nothing to show yet'), h('p', null, 'Add a topic to revise and your progress appears here.'), pressable(h('button', { class: 'cta', on: { click: () => push({ name: 'revise' }) } }, 'Open Revise')))];
-  const cell = (n: number, name: string): HTMLElement => h('div', null, h('b', { class: 'num' }, n), h('span', null, name)), read = h('p', { class: 'chart-read', 'aria-live': 'polite' });
-  const bars = weeks.map((w, i) => h('button', { class: `bar${w.count ? '' : ' none'}`, 'aria-label': `Week of ${longDay(w.from)}`, on: { click: () => choose(i), focus: () => choose(i) } }, h('i', { style: { height: `${w.count ? Math.max(4, (w.count / top) * 100) : 0}%` } })));
-  const choose = (i: number): void => { bars.forEach((b, j) => b.classList.toggle('on', i === j)); read.replaceChildren(h('b', { class: 'num' }, plural(weeks[i].count, 'revision')), h('span', null, i === weeks.length - 1 ? 'This week' : `Week of ${shortDay.format(toDate(weeks[i].from))}`)); };
-  choose(weeks.length - 1);
+  const cell = (n: number, name: string): HTMLElement => h('div', null, h('b', { class: 'num' }, n), h('span', null, name));
+  const chart = new Chart({ kind: 'bars', name: 'Revisions per week, last 8 weeks', points: weeks.map((w, i) => ({ tick: i % 2 ? shortDay.format(toDate(w.from)) : '', label: i === weeks.length - 1 ? 'This week' : `Week of ${longDay(w.from)}`, value: w.count || null })),
+    text: (v) => plural(v, 'revision'), mark: String, range: [0, niceTop(Math.max(...weeks.map((w) => w.count)), 2)], empty: 'No revisions', side: [String(weeks.reduce((n, w) => n + w.count, 0)), 'in 8 weeks'] });
   return [h('section', { class: 'panel  card rev-facts' }, cell(active.length, 'active topics'), cell(r.logs.filter((l) => l.kind === KIND.revision).length, 'revisions done'), cell(revisionStreak(r, now), 'day streak'), cell(active.filter((t) => isDue(t, now)).length, 'pending now'), cell(active.filter(isLifetime).length, 'in lifetime mode')),
-    h('section', { class: 'panel  card chart' }, h('h2', null, 'Revisions per week'), read, h('div', { class: 'chart-box' }, h('span', { class: 'chart-top num' }, top), h('div', { class: 'chart-plot', role: 'group', 'aria-label': 'Revisions per week, last 12 weeks', style: { 'grid-template-columns': 'repeat(12, 1fr)' } }, bars)), h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(weeks[0].from))), h('span', null, 'This week')))];
+    h('section', { class: 'panel  card' }, h('h2', null, 'Revisions per week'), chart.el)];
 }
 function practiceStats(): (HTMLElement | string)[] {
   const { ops, sessions, best } = store.data.progress, all = totals(ops), wrong = all.asked - all.correct;
@@ -69,37 +69,21 @@ const bestItem = (name: string, value: string | null, note: string | null): HTML
   h('div', null, h('span', null, name), h('b', { class: 'num' }, value ?? '–'), h('small', null, value ? note : 'After a full round'));
 const roundName = (s: SessionRecord): string => (s.op === 'mix' ? 'Random round' : s.config ? `${s.config.a}-digit ${OP_INFO[s.op].sign} ${s.config.b}-digit` : OP_INFO[s.op].name);
 
-type Metric = { name: string; of: (d: DayRecord) => number; text: (v: number) => string; top: (max: number) => number };
-const METRICS: Metric[] = [
-  { name: 'Questions', of: (d) => d.asked, text: (v) => plural(v, 'question'), top: (m) => Math.max(10, Math.ceil(m / 10) * 10) },
-  { name: 'Accuracy', of: accuracy, text: (v) => `${percent(v)} right`, top: () => 1 },
-  { name: 'Speed', of: pace, text: (v) => `${seconds(v)} per question`, top: (m) => Math.max(2000, Math.ceil(m / 1000) * 1000) },
-];
-/** The last two weeks, one bar a day. Tap a bar, or slide along them, to read it. */
+const niceTop = (max: number, step: number): number => Math.max(step * 2, Math.ceil(max / (step * 2)) * step * 2);
+const weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow' });
+/** The last seven days. Tap a day, or slide along them, to read it. */
 function activity(): HTMLElement {
   const today = dayKey(new Date()), { days } = store.data.progress, keys = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
-  let metric = METRICS[0], at = Math.max(0, keys.findLastIndex((k) => days[k]?.asked));
-  const read = h('p', { class: 'chart-read', 'aria-live': 'polite' }), plot = h('div', { class: 'chart-plot', role: 'group', 'aria-label': 'Daily activity, last 14 days' }), axis = h('span', { class: 'chart-top num' });
-  const bars = keys.map((k, i) => h('button', { class: 'bar', 'aria-label': longDay(k), on: { click: () => choose(i), focus: () => choose(i) } }, h('i')));
-  plot.append(...bars);
-  function choose(i: number): void {
-    at = i;
-    const d = days[keys[i]] ?? emptyDay();
-    bars.forEach((b, j) => b.classList.toggle('on', j === i));
-    read.replaceChildren(h('b', { class: 'num' }, d.asked ? metric.text(metric.of(d)) : 'No practice'), h('span', null, keys[i] === today ? 'Today' : longDay(keys[i])));
-  }
-  function draw(): void {
-    const values = keys.map((k) => metric.of(days[k] ?? emptyDay())), top = metric.top(Math.max(...values));
-    axis.textContent = metric.text(top).replace(/ (questions?|right|per question)/, '');
-    bars.forEach((b, i) => { (b.firstElementChild as HTMLElement).style.height = `${values[i] ? Math.max(4, (values[i] / top) * 100) : 0}%`; b.classList.toggle('none', !values[i]); });
-    choose(at);
-  }
-  plot.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'mouse') { const r = plot.getBoundingClientRect(); const i = Math.floor(((e.clientX - r.left) / r.width) * DAYS); if (i >= 0 && i < DAYS && i !== at) choose(i); } });
-  const pickMetric = segment('Show', METRICS.map((m) => m.name), 0, (i) => { metric = METRICS[i]; draw(); });
-  pickMetric.el.classList.add('wide');
-  draw();
-  return h('section', { class: 'panel  card chart' }, h('h2', null, 'Daily activity'), pickMetric.el, read, h('div', { class: 'chart-box' }, axis, plot),
-    h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(keys[0]))), h('span', null, 'Today')));
+  const points = (of: (d: DayRecord) => number): Point[] => keys.map((k) => ({ tick: weekday.format(toDate(k)), label: k === today ? 'Today' : longDay(k), value: days[k]?.asked ? of(days[k]) : null }));
+  const week = keys.reduce((t, k) => { const d = days[k]; return d ? { asked: t.asked + d.asked, correct: t.correct + d.correct, ms: t.ms + d.ms } : t; }, { asked: 0, correct: 0, ms: 0 }), any = week.asked > 0;
+  const views: (() => ChartData)[] = [
+    () => { const p = points((d) => d.asked); return { kind: 'bars', name: 'Questions a day', points: p, text: (v) => plural(v, 'question'), mark: String, range: [0, niceTop(Math.max(...p.map((x) => x.value ?? 0)), 10)], empty: 'No practice', side: [week.asked.toLocaleString('en-IN'), 'in 7 days'] }; },
+    () => { const p = points(accuracy), low = Math.min(1, ...p.flatMap((x) => x.value ?? [])); return { kind: 'line', name: 'Accuracy a day', points: p, text: (v) => `${percent(v)} right`, mark: percent, range: [low >= 0.6 ? 0.5 : 0, 1], empty: 'No practice', side: any ? [percent(accuracy(week)), '7-day average'] : undefined }; },
+    () => { const p = points(pace); return { kind: 'line', name: 'Seconds per question', points: p, text: (v) => `${seconds(v)} each`, mark: (v) => `${v / 1000}s`, range: [0, niceTop(Math.max(...p.map((x) => x.value ?? 0)), 1000)], empty: 'No practice', side: any ? [seconds(pace(week)), '7-day average'] : undefined }; },
+  ];
+  const chart = new Chart(views[0]()), pick = segment('Show', ['Questions', 'Accuracy', 'Speed'], 0, (i) => chart.show(views[i]()));
+  pick.el.classList.add('wide');
+  return h('section', { class: 'panel  card' }, h('h2', null, 'Last 7 days'), pick.el, chart.el);
 }
 
 function history(sessions: SessionRecord[]): HTMLElement | false {

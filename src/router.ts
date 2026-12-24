@@ -57,21 +57,29 @@ export function blockBack(close: () => void): () => void {
   return () => { const i = blockers.indexOf(close); if (i >= 0) blockers.splice(i, 1); };
 }
 
-/** Tabs cross-fade in place: the old screen lies on top and fades. Cheap enough to never drop a frame. */
-function crossFade(swap: () => void): void {
-  const old = screen?.el, ghost = document.createElement('div');
-  if (old) {
-    ghost.className = 'ghost'; ghost.inert = true;
-    old.style.translate = `0 ${-host.scrollTop}px`;
-    ghost.append(old);
-  }
-  swap();
-  if (!old) return;
-  host.after(ghost);
-  animate(ghost, [{ opacity: 1 }, { opacity: 0 }], { duration: 170, easing: 'linear' }).finished.finally(() => ghost.remove());
+/** Tabs change one after the other: the old page is gone before the new one appears, so the two never mix. The old page is not touched. */
+let fade: Animation | null = null, leaving = false;
+function fadeThrough(swap: () => void): void {
+  // Tapped again while the old page is still going: it simply makes way for the tab chosen last.
+  if (leaving) return;
+  leaving = true;
+  const old = fade, from = Number(getComputedStyle(host).opacity), out = host.animate([{ opacity: from }, { opacity: 0 }], { duration: 80, easing: 'ease-in', fill: 'forwards' });
+  old?.cancel();
+  fade = out;
+  host.style.pointerEvents = 'none';
+  out.finished.then(() => {
+    leaving = false;
+    swap();
+    // This starts counting with the first picture of the new page, however long that takes to lay out.
+    fade = host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2, 0, .2, 1)' });
+    out.cancel();
+    const now = screen;
+    requestAnimationFrame(() => { if (screen === now) now?.enter?.(); });
+  }, () => undefined);
 }
 function show(move: Move, shared?: Shared): void {
   const swap = (): void => {
+    host.style.pointerEvents = '';
     screen?.leave?.();
     screen = build(entry.route);
     host.replaceChildren(screen.el);
@@ -80,11 +88,10 @@ function show(move: Move, shared?: Shared): void {
     onChange(entry.route);
   };
   if (move === 'tab' && !reducedMotion() && !document.hidden) {
-    crossFade(swap);
-    // First the new screen, then its own animations.
-    requestAnimationFrame(() => screen?.enter?.());
+    fadeThrough(swap);
     return;
   }
+  fade?.cancel(); fade = null; leaving = false;
   if (!document.startViewTransition || reducedMotion() || document.hidden) {
     swap();
     animate(host, [{ opacity: 0 }, { opacity: 1 }], { duration: 160, fill: 'none' });

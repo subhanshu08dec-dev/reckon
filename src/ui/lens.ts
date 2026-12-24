@@ -12,6 +12,8 @@ export interface LensOptions {
   names?: string[];
   index: number;
   onChange: (i: number) => void;
+  /** The stop that is already chosen was tapped again. */
+  onAgain?: (i: number) => void;
 }
 export interface Lens { el: HTMLElement; readonly index: number; set(i: number, animated?: boolean): void }
 
@@ -103,8 +105,9 @@ export function lens(o: LensOptions): Lens {
     const [fw, fh] = size.full;
     view.style.width = `${fw}px`; view.style.height = `${fh}px`;
     seen.style.width = `${W}px`; seen.style.height = `${H}px`;
-    void bendFilter(fw, fh, isSwitch ? 'switch' : kind === 'tabs' ? 'icons' : 'lens').then((id) => { warp = id; });
-    if (kind === 'tabs' && canBendBehind) void bendFilter(fw, fh, 'lens').then((id) => { warpBehind = id; });
+    // The Android app draws its own tab bar.
+    if (kind !== 'tabs' || !document.documentElement.classList.contains('native-bar')) void bendFilter(fw, fh, isSwitch ? 'switch' : kind === 'tabs' ? 'icons' : 'lens').then((id) => { warp = id; });
+    if (kind === 'tabs' && canBendBehind && !document.documentElement.classList.contains('native-bar')) void bendFilter(fw, fh, 'lens').then((id) => { warpBehind = id; });
     x.jump(centre(index)); tint.jump(index);
     draw();
     ready = true;
@@ -127,7 +130,7 @@ export function lens(o: LensOptions): Lens {
   const choose = (i: number): void => {
     const changed = i !== index;
     move(i);
-    if (!changed) return;
+    if (!changed) { o.onAgain?.(i); return; }
     feedback.tap();
     if (kind === 'tabs' && !reducedMotion()) play(seenCells[i], i);
     o.onChange(i);
@@ -179,30 +182,33 @@ export function lens(o: LensOptions): Lens {
   mark();
   return { el, get index() { return index; }, set: move };
 }
-/** Every symbol comes to life in its own way when its tab is chosen. */
+/** Every symbol comes to life in its own way when its tab is chosen. Each move eases in and out of its turning points. */
 function play(cell: HTMLElement, i: number): void {
   const icon = cell.querySelector('.icon');
   if (!icon) return;
   const part = (n: number): Element | undefined => icon.querySelectorAll('[data-part]')[n];
-  const go = (el: Element | null | undefined, frames: Keyframe[], duration: number, delay = 0): void => { el?.animate(frames, { duration, delay, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }); };
+  const go = (el: Element | null | undefined, duration: number, delay: number, ...steps: [at: number, transform: string][]): void => {
+    el?.animate([{ transform: 'none', easing: SWAY }, ...steps.map(([offset, transform]) => ({ offset, transform, easing: SWAY })), { transform: i === 4 ? 'rotate(90deg)' : 'none' }], { duration, delay, fill: 'backwards' });
+  };
   switch (i) {
     case 0: // The roof lifts and lands.
-      go(part(0), [{ transform: 'none' }, { transform: 'translateY(-3px)', offset: 0.35 }, { transform: 'translateY(.7px)', offset: 0.7 }, { transform: 'none' }], 520);
-      go(part(1), [{ transform: 'none' }, { transform: 'scaleY(.86)', offset: 0.3 }, { transform: 'scaleY(1.05)', offset: 0.7 }, { transform: 'none' }], 520); break;
-    case 1: // The tiles pop in one after another.
-      for (let n = 0; n < 4; n++) go(part(n), [{ transform: 'scale(.3)' }, { transform: 'scale(1.12)', offset: 0.6 }, { transform: 'none' }], 360, n * 72);
+      go(part(0), 900, 60, [0.36, 'translateY(-2.6px)'], [0.74, 'translateY(.4px)']);
+      go(part(1), 900, 60, [0.36, 'scaleY(.93)'], [0.74, 'scaleY(1.02)']); break;
+    case 1: // The tiles breathe in, one after another.
+      for (let n = 0; n < 4; n++) go(part(n), 680, 60 + n * 90, [0.4, 'scale(.7)'], [0.78, 'scale(1.05)']);
       break;
-    case 2: // The flame flares up.
-      go(icon, [{ transform: 'none' }, { transform: 'scale(1.1, .86)', offset: 0.22 }, { transform: 'scale(.92, 1.18)', offset: 0.5 }, { transform: 'scale(1.04, .97)', offset: 0.76 }, { transform: 'none' }], 620); break;
-    case 3: // The bars grow in turn.
-      for (let n = 0; n < 3; n++) go(part(n), [{ transform: 'scaleY(.25)' }, { transform: 'scaleY(1.09)', offset: 0.62 }, { transform: 'none' }], 460, n * 70);
+    case 2: // The flame sways and grows, like a real one.
+      go(icon, 1250, 60, [0.2, 'rotate(-5deg) scale(1.03, .95)'], [0.46, 'rotate(5deg) scale(.96, 1.1)'], [0.72, 'rotate(-2.5deg) scale(1.01, .98)'], [0.88, 'rotate(1deg)']); break;
+    case 3: // The bars dip and rise in turn.
+      for (let n = 0; n < 3; n++) go(part(n), 820, 60 + n * 130, [0.4, 'scaleY(.5)'], [0.78, 'scaleY(1.05)']);
       break;
-    default: // The gear turns by one tooth and a bit, then falls back into place.
-      go(icon, [{ transform: 'none' }, { transform: 'rotate(100deg)', offset: 0.7 }, { transform: 'rotate(90deg)' }], 640);
+    default: // The gear turns on by a quarter.
+      go(icon, 1100, 60);
   }
 }
+const SWAY = 'cubic-bezier(.42, 0, .58, 1)';
 
-export const segment = (label: string, options: string[], index: number, onChange: (i: number) => void): Lens =>
-  lens({ kind: 'segment', label, index, onChange, names: options, items: options.map((t) => () => h('b', null, t)) });
+export const segment = (label: string, options: string[], index: number, onChange: (i: number) => void, onAgain?: (i: number) => void): Lens =>
+  lens({ kind: 'segment', label, index, onChange, onAgain, names: options, items: options.map((t) => () => h('b', null, t)) });
 export const toggle = (label: string, on: boolean, onChange: (on: boolean) => void): Lens =>
   lens({ kind: 'switch', label, index: on ? 1 : 0, onChange: (i) => onChange(i === 1), items: [() => h('i'), () => h('i')] });

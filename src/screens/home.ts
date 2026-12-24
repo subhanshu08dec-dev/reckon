@@ -10,7 +10,7 @@ import { store } from '../services/store.ts';
 import { Bead, type Mood } from '../ui/bead.ts';
 import { h, plural } from '../ui/dom.ts';
 import { icon, sign, smallFlame } from '../ui/icons.ts';
-import { animate, burst, EASE, reducedMotion, wait } from '../ui/motion.ts';
+import { animate, burst, EASE, wait } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
 import { Roll } from '../ui/roll.ts';
 import { Tube } from '../ui/tube.ts';
@@ -47,14 +47,9 @@ export function homeScreen(): Screen {
     h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, now.hello))), chip),
     card, reviseRow, h('div', { class: 'ops' }, cards), random);
 
-  let timer = 0;
   return {
     el,
     enter: () => {
-      cards.forEach((c, i) => setTimeout(() => act(c), 160 + i * 110));
-      // Now and then one card shows what its operation does.
-      let i = 0;
-      timer = window.setInterval(() => { if (!document.hidden) act(cards[i++ % 4]); }, 4200);
       if (asked > from) setTimeout(() => {
         tube.set(Math.min(1, asked / goal));
         void count.count(asked, 700);
@@ -62,7 +57,6 @@ export function homeScreen(): Screen {
         if (celebrate) void goalMoment();
       }, 420);
     },
-    leave: () => clearInterval(timer),
   };
 
   async function goalMoment(): Promise<void> {
@@ -80,15 +74,8 @@ export function homeScreen(): Screen {
   }
 }
 
-function act(card: HTMLElement): void {
-  if (reducedMotion() || !card.isConnected) return;
-  card.classList.remove('act');
-  void card.offsetWidth;
-  card.classList.add('act');
-}
 function opCard(op: Op): HTMLElement {
   const card = h('button', { class: 'op-card', 'data-op': op, on: { click: () => push({ name: 'setup', op }, { hero: card }) } },
     sign(op), h('span', { class: 'op-text' }, h('b', null, OP_INFO[op].name), h('small', null, sizeText(op))));
-  card.addEventListener('pointerdown', () => act(card));
   return pressable(card, { grow: 1.025 });
 }

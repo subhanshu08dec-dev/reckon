@@ -14,11 +14,13 @@ export function pressable<T extends HTMLElement>(el: T, { grow = 1.03, silent = 
   let id = -1, startX = 0, startY = 0, stop: (() => void) | null = null;
 
   const run = (): void => {
+    // One picture that is scaled. Drawing the text again at every size makes it shiver.
+    el.style.willChange = 'transform';
     stop ??= frames((dt) => {
       for (const s of all) s.step(dt);
       el.style.scale = `${size.value + wide.value} ${size.value - wide.value * 0.6}`;
       el.style.translate = `${x.value}px ${y.value}px`;
-      if (all.every((s) => s.resting) && id === -1) { el.style.scale = el.style.translate = ''; stop = null; return false; }
+      if (all.every((s) => s.resting) && id === -1) { el.style.scale = el.style.translate = el.style.willChange = ''; stop = null; return false; }
       if (!el.isConnected) { stop = null; return false; }
     });
   };
@@ -39,7 +41,6 @@ export function pressable<T extends HTMLElement>(el: T, { grow = 1.03, silent = 
     id = e.pointerId; startX = e.clientX; startY = e.clientY;
     light(e);
     el.classList.add('lit');
-    if (!silent) feedback.tap();
     if (reducedMotion()) return;
     size.target = grow;
     run();
@@ -47,10 +48,13 @@ export function pressable<T extends HTMLElement>(el: T, { grow = 1.03, silent = 
   el.addEventListener('pointermove', (e) => {
     if (e.pointerId !== id) return;
     light(e);
+    // Large pieces stay put: the finger may only be scrolling past.
+    if (el.offsetWidth > 120) return;
     const dx = e.clientX - startX, dy = e.clientY - startY;
     x.target = clamp(dx * 0.14, -10, 10); y.target = clamp(dy * 0.14, -10, 10);
     wide.target = clamp((Math.abs(dx) - Math.abs(dy)) * 0.0012, -0.05, 0.07);
   });
+  if (!silent) el.addEventListener('click', () => feedback.tap(), { capture: true });
   for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) el.addEventListener(type, release);
   return el;
 }

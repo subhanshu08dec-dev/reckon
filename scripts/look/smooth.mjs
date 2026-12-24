@@ -1,0 +1,26 @@
+// Films the tab bar while tabs change, and taps through Relax and Stats with real touches.
+import { execSync, execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8, timeout: 60000 }).trim(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync('shots', { recursive: true });
+const shot = (n) => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
+sh('adb shell settings put global hide_error_dialogs 1'); sh('adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true'); sh('adb logcat -c'); sh('adb shell am start -W -n app.reckon/.Main'); await wait(9000);
+sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${sh('adb shell pidof app.reckon').split(' ')[0]}`);
+const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((p) => p.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
+let n = 0; const waiting = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d.result); };
+const js = (expression) => new Promise((r) => { const id = ++n; waiting.set(id, (x) => r(x?.result?.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+await js(`(()=>{const x=${readFileSync('scripts/look/state.json', 'utf8')};Object.assign(x.settings,{theme:'light',autoTheme:false,lookSet:true});localStorage['reckon.data']=JSON.stringify(x);location.hash='#/';location.reload()})()`); await wait(6000);
+const k = await js('devicePixelRatio'), rect = async (sel) => JSON.parse(await js(`JSON.stringify(document.querySelector('${sel}').getBoundingClientRect())`));
+const tap = (x, y) => sh(`adb shell input tap ${Math.round(x * k)} ${Math.round(y * k)}`), scene = () => js('document.documentElement.dataset.screen');
+const t = await rect('.lens-tabs'), tab = (i) => tap(t.x + 4 + ((t.width - 8) * (i + 0.5)) / 5, t.y + 34);
+const film = async (name, act) => { const rec = spawn('adb', ['shell', 'screenrecord', '--time-limit', '11', '--bit-rate', '16000000', `/sdcard/${name}.mp4`]); await wait(1200); await act(); await Promise.race([new Promise((r) => rec.on('close', r)), wait(25000)]); await wait(500); try { sh(`adb pull /sdcard/${name}.mp4 shots/${name}.mp4`); } catch { console.log('LOG no film'); } };
+await film('tabs', async () => { for (const i of [2, 3, 4, 0, 1]) { tab(i); await wait(1700); } });
+console.log('LOG SMOOTH ends on', await scene());
+tab(3); await wait(2500); await js(`document.querySelector('#screen').scrollTo(0,300)`); await wait(1000); shot('stats');
+let s = await rect('.stats .panel .lens-segment'); tap(s.x + s.width / 2, s.y + 18); await wait(2000); shot('stats-accuracy');
+await js(`location.hash='#/relax/fire'`); await wait(3000);
+s = await rect('.relax-panel .lens-segment'); tap(s.x + s.width * 0.875, s.y + 18); await wait(2000); shot('custom');
+console.log('LOG SMOOTH custom sheet open:', await js(`document.querySelectorAll('.sheet').length`));
+sh('adb shell input keyevent BACK'); await wait(1500); console.log('LOG SMOOTH back closes it:', await js(`document.querySelectorAll('.sheet').length`), await scene());
+tap(s.x + s.width * 0.375, s.y + 18); await wait(1200); tap(s.x + s.width * 0.875, s.y + 18); await wait(2000); console.log('LOG SMOOTH opens again:', await js(`document.querySelectorAll('.sheet').length`));
+console.log('LOG SMOOTH errors', sh("adb logcat -d | grep -E 'FATAL EXCEPTION|W Reckon|SkSL' | head -5 || true") || 'none'); ws.close(); process.exit(0);

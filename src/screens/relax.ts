@@ -25,10 +25,10 @@ export function relaxScreen(asked?: SceneId): Screen {
   const stage = h('div', { class: 'relax-stage' }, scene.el), time = h('div', { class: 'relax-time num', role: 'timer' }), say = h('p', { class: 'relax-say', 'aria-live': 'polite' });
   const picks = SCENES.map((x) => h('button', { class: `pick place-${x.id}`, 'aria-label': x.name, on: { click: () => choose(x.id) } }, h('i', null, icon(x.id)), h('span', null, x.name)));
   const custom = (): boolean => !TIMES.includes(minutes);
-  const times = segment('Minutes', [...TIMES.map((t) => `${t} min`), 'Custom'], custom() ? 3 : TIMES.indexOf(minutes), (i) => { if (i === 3) askTime(); else setMinutes(TIMES[i]); });
+  const times = segment('Minutes', [...TIMES.map((t) => `${t} min`), 'Custom'], custom() ? 3 : TIMES.indexOf(minutes), (i) => { if (i === 3) askTime(); else setMinutes(TIMES[i]); },
+    // Tapping "Custom" again opens it again.
+    (i) => { if (i === 3) askTime(); });
   times.el.classList.add('wide');
-  // Tapping "Custom" again opens it again.
-  times.el.addEventListener('click', (e) => { if ((e.target as Element).closest('.lens-item') === times.el.querySelector('.lens-track .lens-item:last-child') && times.index === 3 && !document.querySelector('.sheet')) askTime(); });
   const start = pressable(h('button', { class: 'cta relax-go', on: { click: begin } }, icon('play'), 'Start'), { grow: 1.03 });
   const panel = h('section', { class: 'relax-panel' }, h('div', { class: 'picks', role: 'group', 'aria-label': 'Sound' }, picks), times.el, start);
   const hold = h('button', { class: 'round-btn on-color big', on: { click: () => (state === 'paused' ? resume() : pause()) } });

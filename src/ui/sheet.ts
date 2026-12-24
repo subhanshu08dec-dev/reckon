@@ -21,7 +21,9 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
     animate(panel, [{ transform: `translateY(${dragY}px)`, opacity: 1 }, { transform: `translateY(${y + 40}px)`, opacity: 0.99 }], { duration: 240, easing: 'cubic-bezier(.4,0,.8,.4)' }).finished.finally(() => { wrap.remove(); before?.focus?.({ preventScroll: true }); });
     onClose?.();
   };
-  const shade = h('div', { class: 'sheet-shade', on: { click: close } });
+  // The end of the very tap that opened the sheet also lands here. Only a tap that began on the shade closes it.
+  let began = false;
+  const shade = h('div', { class: 'sheet-shade', on: { pointerdown: () => { began = true; }, click: () => { if (began) close(); } } });
   const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title, tabindex: -1 }, h('i', { class: 'sheet-grip' }), h('h2', null, title), content(close));
   const wrap = h('div', { class: 'sheet-wrap' }, shade, panel);
   const unblock = blockBack(close);

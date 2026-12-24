@@ -34,18 +34,23 @@ export function bendFilter(w: number, h: number, bend: Bend): Promise<string> {
   if (!job) made.set(id, job = build(id, w, h, bend));
   return job;
 }
+/** This is heavy work, so it waits for a moment in which nothing moves. Until then the glass is clear but does not bend. */
+const quiet = (after: number): Promise<void> => new Promise((r) => setTimeout(() => { if ('requestIdleCallback' in window) requestIdleCallback(() => r(), { timeout: 2000 }); else r(); }, after));
 async function build(id: string, w: number, h: number, bend: Bend): Promise<string> {
   const glass = bend === 'switch' ? null : GLASS[bend], steps: [number, string][] = [];
   if (glass?.split) {
     const sum = [1, 2, 3].map((c) => RAINBOW.reduce((s, r) => s + r[c], 0));
     for (const [far, ...rgb] of RAINBOW) steps.push([far, rgb.map((v, c) => [0, 1, 2, 3, 4].map((k) => (k === c ? (v / sum[c]).toFixed(4) : 0)).join(' ')).join(' ') + ' 0 0 0 1 0']);
   }
-  const maps = await Promise.all((steps.length ? steps.map(([far]) => far) : [0]).map(async (far) => {
+  await quiet(450);
+  const maps: { href: string; scale: number }[] = [];
+  for (const far of steps.length ? steps.map(([f]) => f) : [0]) {
+    if (maps.length) await quiet(0);
     const m = map(w, h, glass ? thrown(w, h, glass, far) : pressed(w, h)), ready = new Image();
     ready.src = m.href;
     await ready.decode().catch(() => undefined);
-    return m;
-  }));
+    maps.push(m);
+  }
   const image = (i: number): string => `<feImage href="${maps[i].href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m${i}"/>`;
   const move = (i: number, k: number, out: string): string => `<feDisplacementMap in="SourceGraphic" in2="m${i}" scale="${(maps[i].scale * k).toFixed(3)}" xChannelSelector="R" yChannelSelector="G" result="${out}"/>`;
   const add = (n: number, share: number): string => Array.from({ length: n - 1 }, (_, i) => `<feComposite operator="arithmetic" in="${i ? `s${i}` : 'c0'}" in2="c${i + 1}" k1="0" k2="${i ? 1 : share}" k3="${share}" k4="0" result="s${i + 1}"/>`).join('');

@@ -2,6 +2,13 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.8.1
+
+- New, clearer graphs in Stats. Nothing jumps when you change day or measure.
+- Smoother changes between tabs, with no trace of the last page.
+- Calmer, softer movement of the tab symbols and the cards on Home.
+- Custom time in Relax opens with a tap.
+
 ## 1.8.0
 
 - New Explore tab: Revise now lives here, together with everything else besides practice.

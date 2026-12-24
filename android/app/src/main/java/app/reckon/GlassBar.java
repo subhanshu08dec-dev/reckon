@@ -17,7 +17,6 @@ import android.provider.Settings;
 import android.view.Choreographer;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.PathInterpolator;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 
@@ -162,7 +161,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   private static final float TALL = 68, FULL_W = 87, FULL_H = 85, REST_H = 60, ZOOM = 1.16f, PAD = 4, LOUPE_W = 132, LOUPE_H = 112;
   private static final int COUNT = 5;
   private static final String[] NAMES = { "Home", "Explore", "Streak", "Stats", "Settings" };
-  private static final long[] LASTS = { 520, 600, 620, 600, 640 };
+  private static final long[] LASTS = { 960, 1010, 1310, 1140, 1160 };
 
   /** Holds the page and the bar, and draws the glass strips right after the page. */
   static final class Stage extends FrameLayout {
@@ -235,7 +234,6 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), words = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
   private final Path roof = new Path(), chimney = TabShapes.read(TabShapes.CHIMNEY), house = TabShapes.read(TabShapes.HOUSE), flame = TabShapes.read(TabShapes.FLAME), gear = TabShapes.read(TabShapes.GEAR), hole = new Path();
   private final Typeface medium, semibold;
-  private final PathInterpolator ease = new PathInterpolator(0.3f, 0, 0.2f, 1);
   private final View loupe;
   private View web;
   private int index, over, finger = -1, playing = -1, safe;
@@ -436,39 +434,45 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     fill.setColor(colour); line.setColor(colour); words.setColor(colour);
     words.setTypeface(bold ? semibold : medium);
     c.drawText(NAMES[i], centre(i), 54, words);
-    float p = playing == i ? ease.getInterpolation(Math.min(1, (now - playedAt) / (LASTS[i] * 1e6f))) : 1;
+    float ms = playing == i ? (now - playedAt) / 1e6f - 60 : 1e6f; // The lens sets off first.
     c.save();
     c.translate(centre(i) - 14, 11.5f);
     c.scale(28 / 24f, 28 / 24f);
     switch (i) {
-      case 0: // The roof lifts and lands.
-        c.save(); c.scale(1, key(p, 0, 1, 0.3f, 0.86f, 0.7f, 1.05f, 1, 1), 12, 21.7f); c.drawPath(house, fill); c.restore();
-        c.translate(0, key(p, 0, 0, 0.35f, -3, 0.7f, 0.7f, 1, 0));
+      case 0: { // The roof lifts and lands.
+        float p = part(ms, 900);
+        c.save(); c.scale(1, key(p, 0, 1, 0.36f, 0.93f, 0.74f, 1.02f, 1, 1), 12, 21.7f); c.drawPath(house, fill); c.restore();
+        c.translate(0, key(p, 0, 0, 0.36f, -2.6f, 0.74f, 0.4f, 1, 0));
         c.drawPath(roof, line); c.drawPath(chimney, fill); break;
-      case 1: // The tiles pop in one after another.
+      }
+      case 1: // The tiles breathe in, one after another.
         for (int n = 0; n < 4; n++) {
-          float t = playing == 1 ? ease.getInterpolation(clamp((now - playedAt) / 1e6 / 360 - n * 0.2)) : 1, z = 4.4f * key(t, 0, 0.3f, 0.6f, 1.12f, 1, 1), px = n % 2 == 0 ? 6.8f : 17.2f, py = n < 2 ? 6.8f : 17.2f;
+          float z = 4.4f * key(part(ms - n * 90, 680), 0, 1, 0.4f, 0.7f, 0.78f, 1.05f, 1, 1), px = n % 2 == 0 ? 6.8f : 17.2f, py = n < 2 ? 6.8f : 17.2f;
           c.drawRoundRect(px - z, py - z, px + z, py + z, z * 0.59f, z * 0.59f, fill);
         }
         break;
-      case 2: // The flame flares up.
-        c.scale(key(p, 0, 1, 0.22f, 1.1f, 0.5f, 0.92f, 0.76f, 1.04f, 1, 1), key(p, 0, 1, 0.22f, 0.86f, 0.5f, 1.18f, 0.76f, 0.97f, 1, 1), 12, 21);
+      case 2: { // The flame sways and grows, like a real one.
+        float p = part(ms, 1250);
+        c.rotate(key(p, 0, 0, 0.2f, -5, 0.46f, 5, 0.72f, -2.5f, 0.88f, 1, 1, 0), 12, 21);
+        c.scale(key(p, 0, 1, 0.2f, 1.03f, 0.46f, 0.96f, 0.72f, 1.01f, 1, 1), key(p, 0, 1, 0.2f, 0.95f, 0.46f, 1.1f, 0.72f, 0.98f, 1, 1), 12, 21);
         c.drawPath(flame, fill); break;
-      case 3: // The bars grow in turn.
+      }
+      case 3: // The bars dip and rise in turn.
         for (int n = 0; n < 3; n++) {
-          float t = playing == 3 ? ease.getInterpolation(clamp((now - playedAt) / 1e6 / 460 - n * 0.15)) : 1, tall = (n == 0 ? 9.6f : n == 1 ? 19.6f : 14.4f) * key(t, 0, 0.25f, 0.62f, 1.09f, 1, 1), at = 2.4f + n * 7;
+          float tall = (n == 0 ? 9.6f : n == 1 ? 19.6f : 14.4f) * key(part(ms - n * 130, 820), 0, 1, 0.4f, 0.5f, 0.78f, 1.05f, 1, 1), at = 2.4f + n * 7;
           c.drawRoundRect(at, 21.8f - tall, at + 5.2f, 21.8f, 1.8f, 1.8f, fill);
         }
         break;
-      default: // The gear turns and falls back into place.
-        c.rotate(key(p, 0, 0, 0.7f, 100, 1, 90), 12, 12);
+      default: // The gear turns on by a quarter.
+        c.rotate(key(part(ms, 1100), 0, 0, 1, 90), 12, 12);
         c.drawPath(gear, fill);
     }
     c.restore();
   }
-  /** A value at `p` on a line through (time, value) pairs. */
+  private static float part(float ms, float length) { return Math.max(0, Math.min(1, ms / length)); }
+  /** A value at `p` that swings between (time, value) pairs and eases in and out of each one. */
   private static float key(float p, float... k) {
-    for (int i = 2; i < k.length; i += 2) if (p <= k[i]) return k[i - 1] + (k[i + 1] - k[i - 1]) * (p - k[i - 2]) / (k[i] - k[i - 2]);
+    for (int i = 2; i < k.length; i += 2) if (p <= k[i]) { float t = (p - k[i - 2]) / (k[i] - k[i - 2]); return k[i - 1] + (k[i + 1] - k[i - 1]) * t * t * (3 - 2 * t); }
     return k[k.length - 1];
   }
 }

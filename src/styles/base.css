@@ -5,8 +5,6 @@ body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 400 16px
 .room { position: fixed; inset: 0; background: var(--room); }
 #screen { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; view-transition-name: screen; }
 #screen::-webkit-scrollbar { display: none; }
-/* The screen that is leaving, while tabs cross-fade. */
-.ghost { position: fixed; inset: 0; overflow: hidden; pointer-events: none; will-change: opacity; background: var(--room); }
 button { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; text-align: inherit; }
 button:disabled { cursor: default; }
 i { font-style: normal; }
