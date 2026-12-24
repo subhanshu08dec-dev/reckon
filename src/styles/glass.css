@@ -55,30 +55,34 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .no-tabs .tabbar { translate: 0 130px; opacity: 0; }
 .no-tabs .tabbar > * { pointer-events: none; }
 .lens-tabs { pointer-events: auto; width: min(370px, calc(100vw - 41px)); --h: 68px; }
-.lens-tabs > .lens-track { background: color-mix(in srgb, var(--bar) calc(100% - var(--up) * 16%), transparent); }
+.lens-tabs > .lens-track { background: var(--bar); box-shadow: var(--bar-rim), var(--float); }
 .lens-tabs .lens-row { padding: 0 4px; }
 .lens-tabs .lens-view { background: none; }
 .lens-tabs .lens-seen { background: none; }
-/* At rest the chosen tab sits on a frosted patch. The clear lens appears only while it is held or moving. */
-.lens-tabs .lens-glass { backdrop-filter: blur(7px) saturate(1.3); }
+/* At rest the chosen tab sits on a frosted patch. Held, the frost clears into a lens that bends what is behind it. */
+.lens-tabs .lens-glass { backdrop-filter: blur(6px) saturate(1.3); }
 .lens-tabs .lens-cover { background: var(--blob); opacity: calc(1 - var(--up)); }
-/* One hairline, warm on one side and cool on the other, like light leaving a real edge. */
-.lens-tabs .lens-rim { box-shadow: inset 0 0 10px rgb(255 255 255 / .07); }
-.lens-tabs .lens-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from 20deg, var(--edge-a), rgb(120 170 255 / .8) 9%, var(--edge-b) 20%, rgb(130 210 255 / .7) 30%, var(--edge-b) 38%, rgb(255 120 120 / .85) 44%, var(--edge-a) 52%, rgb(255 190 120 / .8) 60%, rgb(120 150 255 / .6) 68%, var(--edge-a) 78%, rgb(255 200 140 / .7) 88%, var(--edge-a)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-/* The two ovals where light splits into colours, at the head and foot of the lens. */
-.prism { position: absolute; left: 27%; right: 27%; height: 8.500%; border-radius: 50%; opacity: calc(var(--up) * var(--prism)); filter: blur(1px); }
-.prism-foot { bottom: 1.800%; background: linear-gradient(90deg, transparent, #ff4a2a 7%, #ffb02e 13%, #35d56a 20%, #3f7bff 29%, #8a93b8 42%, #a9aebf 55%, #ff3a2a 70%, #2fc95a 80%, #3a63ff 90%, transparent); mask-image: linear-gradient(0deg, #000 45%, transparent); }
-.prism-top { top: 1.800%; background: linear-gradient(90deg, transparent, #2f6bff 9%, #36bfe0 18%, #7f8cab 34%, #9aa0b0 58%, #ff8a3a 76%, #ff4a3a 86%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); opacity: calc(var(--up) * var(--prism) * .8); }
+.lens-tabs .lens-rim { box-shadow: var(--lens-rim); }
+.lens-tabs .lens-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: .8px; background: var(--lens-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .tab { display: grid; justify-items: center; gap: 4px; font-size: 11px; line-height: 13px; font-weight: 500; letter-spacing: .012em; color: var(--tab); }
-.tab .icon { width: 28px; height: 28px; }
-.lens-seen .tab { color: var(--accent); font-weight: 600; }
+.tab .icon { width: 28px; height: 28px; overflow: visible; }
+.tab [data-part] { transform-box: fill-box; transform-origin: 50% 100%; }
+/* The tab you are on keeps its colour until another one is chosen. */
+.lens-tabs [aria-current] .tab, .lens-seen .tab { color: var(--accent); font-weight: 600; }
 
-/* Content melts away under the status bar and the tab bar. */
+/* ---- Edges of the screen ---- */
 .edge { position: fixed; left: 0; right: 0; z-index: 9; pointer-events: none; }
-.edge-top { top: 0; height: calc(var(--safe-top) + 14px); background: linear-gradient(180deg, rgb(var(--haze) / .92) 40%, rgb(var(--haze) / 0)); }
-.edge-bottom { bottom: 0; height: calc(var(--safe-bottom) + 92px); background: linear-gradient(0deg, rgb(var(--haze) / .8), rgb(var(--haze) / 0)); transition: opacity .25s; }
+/* Scrolled content blurs more and more, and fades, before it reaches the clock and the battery. */
+.edge-top { top: 0; height: calc(var(--safe-top) + 58px); opacity: var(--scrolled, 0); }
+.edge-top i { position: absolute; inset: 0; backdrop-filter: blur(var(--b)); mask-image: linear-gradient(180deg, #000 var(--from), transparent var(--to)); }
+.edge-top i:nth-child(1) { --b: .7px; --from: 74%; --to: 100%; }
+.edge-top i:nth-child(2) { --b: 1.4px; --from: 58%; --to: 86%; }
+.edge-top i:nth-child(3) { --b: 2.8px; --from: 42%; --to: 72%; }
+.edge-top i:nth-child(4) { --b: 5.6px; --from: 24%; --to: 58%; }
+.edge-top i:nth-child(5) { --b: 11px; --from: 6%; --to: 44%; }
+.edge-top::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(var(--haze) / .96), rgb(var(--haze) / .9) 30%, rgb(var(--haze) / .62) 52%, rgb(var(--haze) / .22) 78%, rgb(var(--haze) / 0)); }
+.edge-bottom { bottom: 0; height: calc(var(--safe-bottom) + 96px); background: linear-gradient(0deg, var(--floor), transparent); transition: opacity .25s; }
 .no-tabs .edge-bottom { opacity: 0; }
-html:is([data-screen='setup'], [data-screen='topic'], [data-screen='celebrate']) .edge-top { opacity: 0; }
 
 /* ---- Liquid tube ---- */
 .tube { position: relative; --th: 40px; height: var(--th); border-radius: 99px; overflow: hidden; isolation: isolate; background: var(--fill); }

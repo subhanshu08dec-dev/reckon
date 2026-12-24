@@ -47,7 +47,11 @@ const tabs = lens({
   items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(TAB_ICONS[t]), h('span', null, NAMES[t]))),
 });
 const bar = h('div', { class: 'tabbar' }, tabs.el);
-document.body.append(h('i', { class: 'edge edge-top' }), h('i', { class: 'edge edge-bottom' }), bar);
+const edgeTop = h('div', { class: 'edge edge-top', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(() => h('i')));
+/** Nothing is blurred at the top of a page. It comes in over the first bit of scrolling. */
+function showEdge(): void { edgeTop.style.setProperty('--scrolled', String(Math.min(1, document.querySelector('#screen')!.scrollTop / 28))); }
+document.querySelector('#screen')!.addEventListener('scroll', showEdge, { passive: true });
+document.body.append(edgeTop, h('i', { class: 'edge edge-bottom' }), bar);
 bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);
 function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name as Tab);
@@ -55,6 +59,7 @@ function onRoute(route: Route): void {
   document.documentElement.classList.toggle('no-tabs', at < 0);
   if (at >= 0 && tabs.index !== at) tabs.set(at);
   paintTheme();
+  showEdge();
 }
 
 // ---- Theme ----

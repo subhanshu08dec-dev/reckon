@@ -39,7 +39,7 @@ export function lens(o: LensOptions): Lens {
   const seen = h('div', { class: 'lens-track lens-seen' }, h('div', { class: 'lens-row' }, o.items.map((draw, i) => h('span', { class: 'lens-item' }, draw(i)))));
   const seenCells = [...seen.firstElementChild!.children] as HTMLElement[];
   const cover = h('i', { class: 'lens-cover' }), view = h('div', { class: 'lens-view' }, isSwitch ? [seen] : [cover, seen]);
-  const glass = h('div', { class: 'lens-glass', 'aria-hidden': 'true' }, view, isSwitch && cover, kind === 'tabs' && [h('i', { class: 'prism prism-top' }), h('i', { class: 'prism prism-foot' })], h('i', { class: 'lens-rim' }));
+  const glass = h('div', { class: 'lens-glass', 'aria-hidden': 'true' }, view, isSwitch && cover, h('i', { class: 'lens-rim' }));
   const el = h('div', {
     class: `lens lens-${kind}`, style: { '--n': n }, 'aria-label': o.label,
     role: isSwitch ? 'switch' : kind === 'segment' ? 'radiogroup' : 'navigation', tabindex: isSwitch ? 0 : undefined,
@@ -71,8 +71,10 @@ export function lens(o: LensOptions): Lens {
     if (nowLive !== live) {
       live = nowLive;
       view.style.filter = live && warp ? `url(#${warp})` : '';
-      glass.style.backdropFilter = live && warpBehind ? `url(#${warpBehind}) saturate(1.25)` : '';
+      if (!live) glass.style.backdropFilter = '';
     }
+    // While it swells the frost clears and the bend takes over.
+    if (live && warpBehind) { const frost = Math.round((1 - t) * 24) / 4; glass.style.backdropFilter = `${frost ? `blur(${frost}px) ` : ''}url(#${warpBehind}) var(--lens-look)`; }
     if (isSwitch) { el.style.setProperty('--on', clamp(tint.value, 0, 1).toFixed(3)); return; }
     // What the glass covers is cut out of the track, with a sharp edge, so nothing shows twice.
     const l = c - w / 2 - row.offsetLeft, r = l + w, top = (H - ht) / 2, b = top + ht, q = Math.min(w, ht) / 2;
@@ -97,8 +99,8 @@ export function lens(o: LensOptions): Lens {
     const [fw, fh] = size.full;
     view.style.width = `${fw}px`; view.style.height = `${fh}px`;
     seen.style.width = `${W}px`; seen.style.height = `${H}px`;
-    void bendFilter(fw, fh, isSwitch ? 'switch' : 'clear').then((id) => { warp = id; });
-    if (kind === 'tabs' && canBendBehind) void bendFilter(fw, fh, 'lens', true).then((id) => { warpBehind = id; });
+    void bendFilter(fw, fh, isSwitch ? 'switch' : kind === 'tabs' ? 'icons' : 'lens').then((id) => { warp = id; });
+    if (kind === 'tabs' && canBendBehind) void bendFilter(fw, fh, 'lens').then((id) => { warpBehind = id; });
     x.jump(centre(index)); tint.jump(index);
     draw();
     ready = true;
@@ -123,7 +125,7 @@ export function lens(o: LensOptions): Lens {
     move(i);
     if (!changed) return;
     feedback.tap();
-    if (kind === 'tabs' && !reducedMotion()) bounce(seenCells[i]);
+    if (kind === 'tabs' && !reducedMotion()) play(seenCells[i], i);
     o.onChange(i);
   };
 
@@ -173,9 +175,27 @@ export function lens(o: LensOptions): Lens {
   mark();
   return { el, get index() { return index; }, set: move };
 }
-/** The symbol hops once when its tab is chosen. */
-function bounce(cell: HTMLElement): void {
-  cell.querySelector('.icon')?.animate([{ transform: 'none' }, { transform: 'translateY(-4px) scale(1.16)', offset: 0.35 }, { transform: 'translateY(1px) scale(.95)', offset: 0.68 }, { transform: 'none' }], { duration: 460, easing: 'ease-in-out' });
+/** Every symbol comes to life in its own way when its tab is chosen. */
+function play(cell: HTMLElement, i: number): void {
+  const icon = cell.querySelector('.icon');
+  if (!icon) return;
+  const part = (n: number): Element | undefined => icon.querySelectorAll('[data-part]')[n];
+  const go = (el: Element | null | undefined, frames: Keyframe[], duration: number, delay = 0): void => { el?.animate(frames, { duration, delay, easing: 'cubic-bezier(.3, 0, .2, 1)', fill: 'backwards' }); };
+  switch (i) {
+    case 0: // The roof lifts and lands.
+      go(part(0), [{ transform: 'none' }, { transform: 'translateY(-3px)', offset: 0.35 }, { transform: 'translateY(.7px)', offset: 0.7 }, { transform: 'none' }], 520);
+      go(part(1), [{ transform: 'none' }, { transform: 'scaleY(.86)', offset: 0.3 }, { transform: 'scaleY(1.05)', offset: 0.7 }, { transform: 'none' }], 520); break;
+    case 1: // The cards rise out of the stack one by one.
+      go(part(1), [{ transform: 'translateY(4px)', opacity: 0 }, { transform: 'translateY(-1px)', opacity: 1, offset: 0.65 }, { transform: 'none' }], 380, 90);
+      go(part(0), [{ transform: 'translateY(7px)', opacity: 0 }, { transform: 'translateY(-1.3px)', opacity: 1, offset: 0.65 }, { transform: 'none' }], 420, 180); break;
+    case 2: // The flame flares up.
+      go(icon, [{ transform: 'none' }, { transform: 'scale(1.1, .86)', offset: 0.22 }, { transform: 'scale(.92, 1.18)', offset: 0.5 }, { transform: 'scale(1.04, .97)', offset: 0.76 }, { transform: 'none' }], 620); break;
+    case 3: // The bars grow in turn.
+      for (let n = 0; n < 3; n++) go(part(n), [{ transform: 'scaleY(.25)' }, { transform: 'scaleY(1.09)', offset: 0.62 }, { transform: 'none' }], 460, n * 70);
+      break;
+    default: // The gear turns by one tooth and a bit, then falls back into place.
+      go(icon, [{ transform: 'none' }, { transform: 'rotate(100deg)', offset: 0.7 }, { transform: 'rotate(90deg)' }], 640);
+  }
 }
 
 export const segment = (label: string, options: string[], index: number, onChange: (i: number) => void): Lens =>
