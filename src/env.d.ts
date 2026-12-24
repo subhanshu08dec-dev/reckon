@@ -3,7 +3,14 @@ declare const __BUILD__: string;
 /** True in the single-file preview, which has no service worker. */
 declare const __SINGLE__: boolean;
 /** Present only inside the Android app. See MainActivity.java. */
-interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean): void; update(address: string): void }; __update?: (what: string, detail: string) => void }
+interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean): void; update(address: string): void;
+  phoneDark(): boolean;
+  /** Hands Android what it needs to remind and back up while the app is closed. */ sync(due: string, backup: string): void;
+  /** Topics snoozed from a notification: [[id, day]]. Reading clears them. */ takeSnoozes(): string;
+  health(): string; fix(what: string): void; testReminder(): void;
+  save(name: string, type: string, text: string): void; share(name: string, type: string, text: string): void;
+  backups(): string; readBackup(name: string): string; safety(text: string): void };
+  __dark?: () => void; __file?: (ok: boolean) => void; __update?: (what: string, detail: string) => void }
 declare module '*.css';
 interface Document { startViewTransition?(update: () => void | Promise<void>): { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void>; skipTransition(): void } }
 interface BeforeInstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }

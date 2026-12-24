@@ -1,5 +1,6 @@
 import { addDays, dayKey, toDate } from '../core/dates.ts';
 import { accuracy, emptyDay, pace, totals, type DayRecord, type SessionRecord } from '../core/progress.ts';
+import { isDue, isLifetime, KIND, revisionStreak, weekly } from '../core/revision.ts';
 import { OPS, OP_INFO } from '../core/types.ts';
 import { openTab, type Screen } from '../router.ts';
 import { store } from '../services/store.ts';
@@ -15,18 +16,32 @@ const DAYS = 14, PAGE = 8;
 const shortDay = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const timeOf = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
 
+let view = 0;
 export function statsScreen(): Screen {
+  const pages = [practiceStats, revisionStats], hold = h('div'), pick = segment('Stats for', ['Practice', 'Revision'], view, (i) => { view = i; hold.replaceChildren(...pages[i]()); });
+  pick.el.classList.add('wide');
+  hold.append(...pages[view]());
+  return { el: h('main', { class: 'page stats' }, h('header', { class: 'top' }, h('h1', null, 'Stats')), h('div', { class: 'stats-pick' }, pick.el), hold) };
+}
+function revisionStats(): HTMLElement[] {
+  const r = store.data.revision, now = dayKey(new Date()), active = r.topics.filter((t) => !t.archived), weeks = weekly(r, now), top = Math.max(5, ...weeks.map((w) => w.count));
+  if (!r.topics.length) return [h('section', { class: 'empty' }, new Bead('asleep', 'rev').el, h('h2', null, 'Nothing to show yet'), h('p', null, 'Add a topic to revise and your progress appears here.'), pressable(h('button', { class: 'cta', on: { click: () => openTab('revise') } }, 'Open Revise')))];
+  const cell = (n: number, name: string): HTMLElement => h('div', null, h('b', { class: 'num' }, n), h('span', null, name)), read = h('p', { class: 'chart-read', 'aria-live': 'polite' });
+  const bars = weeks.map((w, i) => h('button', { class: `bar${w.count ? '' : ' none'}`, 'aria-label': `Week of ${longDay(w.from)}`, on: { click: () => choose(i), focus: () => choose(i) } }, h('i', { style: { height: `${w.count ? Math.max(4, (w.count / top) * 100) : 0}%` } })));
+  const choose = (i: number): void => { bars.forEach((b, j) => b.classList.toggle('on', i === j)); read.replaceChildren(h('b', { class: 'num' }, plural(weeks[i].count, 'revision')), h('span', null, i === weeks.length - 1 ? 'This week' : `Week of ${shortDay.format(toDate(weeks[i].from))}`)); };
+  choose(weeks.length - 1);
+  return [h('section', { class: 'panel glass rev-facts' }, cell(active.length, 'active topics'), cell(r.logs.filter((l) => l.kind === KIND.revision).length, 'revisions done'), cell(revisionStreak(r, now), 'day streak'), cell(active.filter((t) => isDue(t, now)).length, 'pending now'), cell(active.filter(isLifetime).length, 'in lifetime mode')),
+    h('section', { class: 'panel glass chart' }, h('h2', null, 'Revisions per week'), read, h('div', { class: 'chart-box' }, h('span', { class: 'chart-top num' }, top), h('div', { class: 'chart-plot', role: 'group', 'aria-label': 'Revisions per week, last 12 weeks', style: { 'grid-template-columns': 'repeat(12, 1fr)' } }, bars)), h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(weeks[0].from))), h('span', null, 'This week')))];
+}
+function practiceStats(): (HTMLElement | string)[] {
   const { ops, sessions, best } = store.data.progress, all = totals(ops), wrong = all.asked - all.correct;
-  if (!all.asked) return {
-    el: h('main', { class: 'page stats' }, h('header', { class: 'top' }, h('h1', null, 'Stats')),
+  if (!all.asked) return [
       h('section', { class: 'empty' }, new Bead('asleep').el, h('h2', null, 'Nothing to show yet'),
         h('p', null, store.data.settings.track ? 'Finish a round and your accuracy, speed and history appear here.' : 'Tracking is off. Turn it on in Settings to build up your stats.'),
-        pressable(h('button', { class: 'cta', on: { click: () => openTab(store.data.settings.track ? 'home' : 'settings') } }, store.data.settings.track ? 'Start practising' : 'Open Settings')))),
-  };
+        pressable(h('button', { class: 'cta', on: { click: () => openTab(store.data.settings.track ? 'home' : 'settings') } }, store.data.settings.track ? 'Start practising' : 'Open Settings')))];
 
   const share = accuracy(all);
-  const el = h('main', { class: 'page stats' },
-    h('header', { class: 'top' }, h('h1', null, 'Stats')),
+  return [
     h('section', { class: 'panel glass total' },
       h('div', { class: 'total-row' },
         h('div', null, h('b', { class: 'num big' }, all.asked.toLocaleString('en-IN')), h('span', null, 'questions answered')),
@@ -47,8 +62,7 @@ export function statsScreen(): Screen {
       bestItem('Best round', best.round ? `${best.round.correct}/${best.round.asked}` : null, best.round && roundName(best.round)),
       bestItem('Fastest round', best.fastest ? seconds(pace(best.fastest)) : null, best.fastest && roundName(best.fastest)),
       bestItem('Longest run', best.run ? String(best.run) : null, 'right in a row'))),
-    history(sessions));
-  return { el };
+    history(sessions) || ''];
 }
 
 const bestItem = (name: string, value: string | null, note: string | null): HTMLElement =>

@@ -2,8 +2,11 @@ import './styles/index.ts';
 import { flow } from './app.ts';
 import { recordRound, summarise } from './core/progress.ts';
 import type { Answered } from './core/types.ts';
-import { openTab, start, TABS, type Route, type Screen, type Tab } from './router.ts';
+import { openTab, refresh, start, TABS, type Route, type Screen, type Tab } from './router.ts';
 import { celebrateScreen } from './screens/celebrate.ts';
+import { reviseScreen } from './screens/revise.ts';
+import { editScreen, topicScreen } from './screens/topic.ts';
+import { startRevision, takeSnoozes, today } from './services/revision.ts';
 import { homeScreen } from './screens/home.ts';
 import { practiceScreen } from './screens/practice.ts';
 import { resultsScreen } from './screens/results.ts';
@@ -26,6 +29,9 @@ function build(route: Route): Screen {
     case 'practice': return practiceScreen();
     case 'results': return resultsScreen();
     case 'celebrate': return celebrateScreen();
+    case 'revise': return reviseScreen();
+    case 'topic': return topicScreen(route.id);
+    case 'edit': return editScreen(route.id);
     case 'streak': return streakScreen();
     case 'stats': return statsScreen();
     case 'settings': return settingsScreen();
@@ -33,7 +39,7 @@ function build(route: Route): Screen {
 }
 
 // ---- Tab bar ----
-const NAMES: Record<Tab, string> = { home: 'Practise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
+const NAMES: Record<Tab, string> = { home: 'Practise', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
 const tabs = lens({
   kind: 'tabs', label: 'Main', index: 0, magnify: 1.2, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
   items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(t === 'home' ? 'practise' : t))),
@@ -56,6 +62,15 @@ function paintTheme(): void {
   window.Shell?.look(dark || scene === 'celebrate');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#34373D' : '#EDEEF0');
 }
+const phoneDark = matchMedia('(prefers-color-scheme: dark)');
+function followPhone(): void {
+  const s = store.data.settings, want = (window.Shell ? window.Shell.phoneDark() : phoneDark.matches) ? 'dark' : 'light';
+  if (s.autoTheme && s.theme !== want) store.set('theme', want);
+}
+phoneDark.addEventListener('change', followPhone);
+window.__dark = followPhone;
+window.__file = (ok) => toast(ok ? 'File saved' : 'The file couldn’t be saved.');
+store.subscribe((now, before) => { if (now.settings.autoTheme && !before.settings.autoTheme) followPhone(); });
 store.subscribe((now, before) => { if (now.settings.theme !== before.settings.theme) paintTheme(); });
 
 // ---- A round the phone closed half way: keep its answers. It does not count as finished. ----
@@ -67,7 +82,18 @@ if (live?.answers.length) {
 }
 
 addEventListener('pointerdown', () => { feedback.unlock(); keepData(); }, { once: true });
+followPhone();
+startRevision();
 start(build, onRoute);
+// Coming back to the app: a new day may have begun, or a reminder was snoozed.
+let seenDay = today();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  followPhone();
+  const changed = takeSnoozes() || seenDay !== today(), scene = document.documentElement.dataset.screen ?? '';
+  seenDay = today();
+  if (changed && ['home', 'revise', 'streak', 'topic', 'stats'].includes(scene)) refresh();
+});
 if (!store.canSave) toast('This browser is blocking storage, so progress won’t be saved.', undefined, 9000);
 
 void startUpdates();

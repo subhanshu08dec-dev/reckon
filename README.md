@@ -22,6 +22,10 @@ Open **Releases** in this repository on your phone, download `reckon.apk` from t
 
 How it works: every deploy publishes `version.json` with a build id made from the source files. The app compares it with its own. If they differ, the service worker downloads the new files, waits until you agree, takes over, and the app reloads once. Progress is stored separately and stays. The app only reads its own public address: no GitHub token is involved.
 
+## Revision
+
+The **Revise** tab does what the separate Recall app does: subject, chapter and topic, revisions on days 1, 3, 5, 8, 12, 17, 24, 32, 42, 55, 70, 90, 120 and so on to 360, then every 30 to 60 days for life. Rules are in `src/core/revision.ts`, file formats in `src/core/backup.ts`, and reminders in `android/app/src/main/java/app/reckon/Reminders.java`. **Settings → Import** opens Recall's JSON backups.
+
 ## Work on it
 
 ```bash

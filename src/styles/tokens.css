@@ -53,4 +53,5 @@
 [data-op='mul'] { --op: #ff93cd; --op-lit: #ffd6ec; --op-deep: #e2478f; --op-ink: #3a0620; --op-mark: #b81f68; }
 [data-op='div'] { --op: #2defc1; --op-lit: #b0ffe9; --op-deep: #00a98b; --op-ink: #002e27; --op-mark: #00705c; }
 [data-op='mix'] { --op: #e9ebee; --op-lit: #fff; --op-deep: #9aa1ab; --op-ink: #17181c; --op-mark: #3c414a; }
+[data-op='rev'] { --op: #b7a4ff; --op-lit: #e2d9ff; --op-deep: #7a5bea; --op-ink: #1c0f4a; --op-mark: #5a3bc4; }
 :root[data-look='dark'] [data-op] { --op-mark: var(--op); }

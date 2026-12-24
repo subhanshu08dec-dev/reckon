@@ -8,7 +8,7 @@ let uid = 0;
 /** The app's character: one bead off an abacus. It takes the colour of whatever is being practised. */
 export class Bead {
   readonly el: SVGSVGElement;
-  constructor(mood: Mood = 'calm', op: Op | 'mix' = 'mix') {
+  constructor(mood: Mood = 'calm', op: Op | 'mix' | 'rev' = 'mix') {
     const id = `bead${uid++}`;
     this.el = svg(`<svg class="bead" data-op="${op}" viewBox="0 0 160 132" aria-hidden="true">
       <defs>

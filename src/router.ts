@@ -2,8 +2,8 @@ import { isOp } from './app.ts';
 import type { Op } from './core/types.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
 
-export type Tab = 'home' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Tab = 'home' | 'revise' | 'streak' | 'stats' | 'settings';
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
   /** Runs once the screen is on the page. */ enter?: () => void;
@@ -13,7 +13,7 @@ export interface Screen {
 type Move = 'push' | 'pop' | 'tab' | 'fade';
 interface Entry { route: Route; depth: number }
 
-export const TABS: Tab[] = ['home', 'streak', 'stats', 'settings'];
+export const TABS: Tab[] = ['home', 'revise', 'streak', 'stats', 'settings'];
 const host = document.getElementById('screen')!;
 const root = document.documentElement;
 let build: (route: Route) => Screen;
@@ -24,11 +24,12 @@ let entry: Entry = { route: { name: 'home' }, depth: 0 };
 let locked = false;
 const blockers: (() => void)[] = [];
 
-const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : `#/${r.name}`);
+const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
 function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
+  if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
   return { name: TABS.includes(name as Tab) ? (name as Tab) : 'home' };
 }
 function save(how: 'pushState' | 'replaceState'): void { try { history[how](entry, '', __SINGLE__ ? undefined : hash(entry.route)); } catch { locked = true; } }
@@ -68,6 +69,8 @@ export type Shared = Record<string, HTMLElement | null>;
 export function push(route: Route, shared?: Shared): void { entry = { route, depth: entry.depth + 1 }; save('pushState'); show('push', shared); }
 export function replace(route: Route, move: Move = 'fade'): void { entry = { route, depth: entry.depth }; save('replaceState'); show(move); }
 export function back(): void { if (locked) { entry.depth = 0; replace({ name: 'home' }, 'pop'); } else if (entry.depth > 0) history.back(); else if (entry.route.name !== 'home') replace({ name: 'home' }, 'pop'); }
+/** Draws the current screen again after its data changed underneath it. */
+export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); host.scrollTop = top; screen.enter?.(); }
 export function home(): void { if (entry.depth > 0 && !locked) history.go(-entry.depth); else replace({ name: 'home' }, 'pop'); }
 export function openTab(name: Tab): void {
   if (entry.route.name === name) { host.scrollTo({ top: 0, behavior: 'smooth' }); return; }

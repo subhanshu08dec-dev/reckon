@@ -1,36 +1,51 @@
 package app.reckon;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.Collections;
 
 /** Shows the bundled app from a private https address, so saved progress belongs to one stable origin. */
 public class MainActivity extends Activity {
   static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
   static final String INSTALL = "app.reckon.INSTALL", FROM = "https://github.com/" + BuildConfig.REPO + "/releases/download/";
+  static final String OPEN = "app.reckon.OPEN";
+  static final int SAVE = 1, PICK = 2;
+  String pending;
+  ValueCallback<Uri[]> picker;
   WebView web;
   FrameLayout root;
   int top, bottom;
@@ -45,7 +60,11 @@ public class MainActivity extends Activity {
     root.setOnApplyWindowInsetsListener((v, in) -> {
       if (Build.VERSION.SDK_INT >= 30) {
         android.graphics.Insets b = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-        top = b.top; bottom = b.bottom;
+        top = b.top;
+        // With the keyboard open the page ends above it, so the field being typed in stays visible.
+        int keys = in.getInsets(WindowInsets.Type.ime()).bottom;
+        bottom = keys > 0 ? 0 : b.bottom;
+        v.setPadding(0, 0, 0, keys);
       } else { top = in.getSystemWindowInsetTop(); bottom = in.getSystemWindowInsetBottom(); }
       insets();
       return in;
@@ -57,10 +76,16 @@ public class MainActivity extends Activity {
     android.view.WindowManager.LayoutParams a = getWindow().getAttributes();
     a.preferredDisplayModeId = best.getModeId();
     getWindow().setAttributes(a);
-    open();
+    open(link(getIntent()));
+  }
+  /** The screen a tapped reminder points to. */
+  static String link(Intent in) {
+    if (in == null || !OPEN.equals(in.getAction())) return "";
+    int id = in.getIntExtra("id", 0);
+    return id > 0 ? "#/topic/" + id : "#/revise";
   }
 
-  void open() {
+  void open(String link) {
     web = new WebView(this);
     web.setBackgroundColor(Color.TRANSPARENT);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -73,8 +98,16 @@ public class MainActivity extends Activity {
     s.setTextZoom(100);
     web.addJavascriptInterface(new Shell(), "Shell");
     web.setWebViewClient(new Client());
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        if (picker != null) picker.onReceiveValue(null);
+        picker = cb;
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK); return true; }
+        catch (ActivityNotFoundException e) { picker = null; return false; }
+      }
+    });
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-    web.loadUrl(HOME);
+    web.loadUrl(HOME + link);
   }
   void insets() {
     if (web == null) return;
@@ -93,6 +126,27 @@ public class MainActivity extends Activity {
   @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
   @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
 
+  @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
+  @Override protected void onActivityResult(int what, int result, Intent data) {
+    super.onActivityResult(what, result, data);
+    Uri u = result == RESULT_OK && data != null ? data.getData() : null;
+    if (what == PICK && picker != null) { picker.onReceiveValue(u == null ? null : new Uri[] { u }); picker = null; }
+    if (what == SAVE && pending != null) {
+      String text = pending;
+      pending = null;
+      if (u == null) return;
+      boolean ok = false;
+      try (OutputStream out = getContentResolver().openOutputStream(u, "wt")) { out.write(text.getBytes(StandardCharsets.UTF_8)); ok = true; } catch (IOException | RuntimeException e) { /* told below */ }
+      web.evaluateJavascript("window.__file&&window.__file(" + ok + ")", null);
+    }
+  }
+  void settings(String action, boolean own) {
+    Intent in = new Intent(action);
+    if (own) in.setData(Uri.parse("package:" + getPackageName()));
+    in.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+    try { startActivity(in); } catch (ActivityNotFoundException | SecurityException e) { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); }
+  }
+
   class Client extends WebViewClient {
     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl();
@@ -105,7 +159,7 @@ public class MainActivity extends Activity {
     @Override public void onPageFinished(WebView v, String url) { insets(); }
     @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
       if (v != web) return true;
-      root.removeView(web); web.destroy(); open();
+      root.removeView(web); web.destroy(); open("");
       return true;
     }
   }
@@ -155,6 +209,7 @@ public class MainActivity extends Activity {
   }
   @Override protected void onNewIntent(Intent in) {
     super.onNewIntent(in);
+    if (OPEN.equals(in.getAction())) { if (web != null) web.evaluateJavascript("location.hash='" + link(in) + "'", null); return; }
     if (!INSTALL.equals(in.getAction())) return;
     int status = in.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
     if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
@@ -168,6 +223,55 @@ public class MainActivity extends Activity {
   class Shell {
     @JavascriptInterface public int build() { return BuildConfig.VERSION_CODE; }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }
+    @JavascriptInterface public boolean phoneDark() { return (getApplicationContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
+    @JavascriptInterface public void sync(String plan, String backup) { Reminders.sync(MainActivity.this, plan, backup); }
+    @JavascriptInterface public String takeSnoozes() { return Reminders.takeSnoozes(MainActivity.this); }
+    @JavascriptInterface public String health() {
+      boolean battery = getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+      return "{\"notify\":" + Reminders.allowed(MainActivity.this) + ",\"exact\":" + Reminders.exact(MainActivity.this) + ",\"battery\":" + battery + "}";
+    }
+    @JavascriptInterface public void fix(String what) {
+      runOnUiThread(() -> {
+        boolean asked = getSharedPreferences("shell", MODE_PRIVATE).getBoolean("asked", false);
+        if ("exact".equals(what) && Build.VERSION.SDK_INT >= 31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, true);
+        else if ("battery".equals(what)) settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, false);
+        else if (Build.VERSION.SDK_INT >= 33 && (!asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+          getSharedPreferences("shell", MODE_PRIVATE).edit().putBoolean("asked", true).apply();
+          requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 3);
+        } else settings(Settings.ACTION_APP_NOTIFICATION_SETTINGS, false);
+      });
+    }
+    @JavascriptInterface public void testReminder() { if (Reminders.allowed(MainActivity.this)) Reminders.post(MainActivity.this, true); else fix("notify"); }
+    @JavascriptInterface public void save(String name, String type, String text) {
+      runOnUiThread(() -> {
+        pending = text;
+        try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, name), SAVE); }
+        catch (ActivityNotFoundException e) { pending = null; web.evaluateJavascript("window.__file&&window.__file(false)", null); }
+      });
+    }
+    @JavascriptInterface public void share(String name, String type, String text) {
+      runOnUiThread(() -> {
+        try {
+          File dir = new File(getCacheDir(), "share"), f = new File(dir, new File(name).getName());
+          dir.mkdirs();
+          Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+          Uri u = Uri.parse("content://" + getPackageName() + ".share/" + Uri.encode(f.getName()));
+          Intent send = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          send.setClipData(ClipData.newRawUri(null, u));
+          startActivity(Intent.createChooser(send, null));
+        } catch (IOException | RuntimeException e) { web.evaluateJavascript("window.__file&&window.__file(false)", null); }
+      });
+    }
+    @JavascriptInterface public String backups() {
+      String[] all = Reminders.folder(MainActivity.this).list((d, n) -> n.endsWith(".json") && !n.equals("latest.json"));
+      if (all == null) return "[]";
+      Arrays.sort(all, java.util.Collections.reverseOrder());
+      return new org.json.JSONArray(Arrays.asList(all)).toString();
+    }
+    @JavascriptInterface public String readBackup(String name) {
+      try { return new String(Files.readAllBytes(new File(Reminders.folder(MainActivity.this), new File(name).getName()).toPath()), StandardCharsets.UTF_8); } catch (IOException e) { return ""; }
+    }
+    @JavascriptInterface public void safety(String text) throws IOException { Reminders.write(new File(Reminders.folder(MainActivity.this), "safety.json"), text); }
     @JavascriptInterface public void look(boolean dark) { runOnUiThread(() -> MainActivity.this.look(dark)); }
     @JavascriptInterface public void update(String address) {
       if (loading || !address.startsWith(FROM)) return;

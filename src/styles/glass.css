@@ -65,7 +65,7 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .tabbar::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -34px; bottom: -60px; background: linear-gradient(180deg, rgb(var(--haze) / 0), rgb(var(--haze) / .92) 62%); }
 .no-tabs .tabbar { translate: 0 130px; opacity: 0; }
 .no-tabs .tabbar > * { pointer-events: none; }
-.lens-tabs { pointer-events: auto; width: min(300px, calc(100vw - 48px)); --h: 60px; --lw: 84px; }
+.lens-tabs { pointer-events: auto; width: min(344px, calc(100vw - 32px)); --h: 60px; --lw: 80px; }
 .lens-tabs > .lens-track { background: var(--bar); box-shadow: var(--rim), 0 20px 34px -12px rgb(24 28 36 / .5), 0 3px 8px rgb(24 28 36 / .1); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); }
 .lens-tabs .lens-glass { height: 74px; }
 .lens-tabs .lens-seen::before { opacity: .25; }

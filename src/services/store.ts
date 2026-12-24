@@ -1,3 +1,5 @@
+import { readRevision } from '../core/backup.ts';
+import { emptyRevision, type Revision } from '../core/revision.ts';
 import { emptyProgress, type Progress } from '../core/progress.ts';
 import { OPS, type Difficulty, type Digits, type Op, type OpConfig, type Problem } from '../core/types.ts';
 
@@ -8,12 +10,15 @@ export interface Settings {
   randomRound: boolean; track: boolean;
   lengthMode: 'questions' | 'time'; questions: number; minutes: number;
   goal: number;
+  /** Follow the phone's dark mode instead of the switch. */ autoTheme: boolean;
+  remind: boolean; remindAt: string; remindEach: boolean;
 }
 export interface AppData {
   version: 1;
   settings: Settings;
   configs: Record<Op, OpConfig>;
   progress: Progress;
+  revision: Revision;
   /** Keys of the latest questions, so they are not asked again too soon. */
   recent: string[];
 }
@@ -27,9 +32,11 @@ export const DEFAULTS: AppData = {
   settings: {
     theme: 'light', sound: true, haptics: true, autoUpdate: true, difficulty: 'normal', negatives: false, decimals: false,
     randomRound: true, track: true, lengthMode: 'questions', questions: 20, minutes: 2, goal: 40,
+    autoTheme: false, remind: true, remindAt: '19:00', remindEach: false,
   },
   configs: { add: { a: 2, b: 1 }, sub: { a: 2, b: 1 }, mul: { a: 1, b: 1 }, div: { a: 2, b: 1 } },
   progress: emptyProgress(),
+  revision: emptyRevision(),
   recent: [],
 };
 
@@ -37,7 +44,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 const isDigits = (v: unknown): v is Digits => v === 1 || v === 2 || v === 3;
 
 /** Fills gaps with defaults, so data saved by an older version still opens. */
-function restore(raw: string | null): AppData | null {
+export function restore(raw: string | null): AppData | null {
   if (!raw) return null;
   try {
     const saved: unknown = JSON.parse(raw);
@@ -59,6 +66,9 @@ function restore(raw: string | null): AppData | null {
       sessions: Array.isArray(p.sessions) ? p.sessions : [],
       best: { ...data.progress.best, ...(isObject(p.best) ? p.best : {}) },
     };
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.settings.remindAt)) data.settings.remindAt = DEFAULTS.settings.remindAt;
+    const rev = saved.revision;
+    if (isObject(rev)) data.revision = readRevision(rev.topics, rev.logs);
     if (Array.isArray(saved.recent)) data.recent = saved.recent.filter((k) => typeof k === 'string');
     return data;
   } catch { return null; }
