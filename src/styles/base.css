@@ -19,7 +19,7 @@ p, h1, h2, h3 { text-wrap: balance; }
 .icon { width: 24px; height: 24px; display: block; flex: none; }
 .spark { position: absolute; border-radius: 99px; pointer-events: none; z-index: 5; }
 
-.page { max-width: 500px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 18px calc(env(safe-area-inset-bottom) + 124px); }
+.page { max-width: 500px; margin: 0 auto; padding: calc(var(--safe-top) + 16px) 18px calc(var(--safe-bottom) + 124px); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; }
 .page > .top { padding: 0 6px; margin-bottom: 14px; }
 .page > .top h1 { font-size: 34px; letter-spacing: -.035em; }

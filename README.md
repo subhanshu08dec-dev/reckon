@@ -2,7 +2,13 @@
 
 Quick mental calculation practice for Android: addition, subtraction, multiplication and division with 1, 2 or 3 digits. It installs like an app, works offline, and keeps all progress on the phone.
 
-## Put it on your phone
+## Install the Android app
+
+Open **Releases** in this repository on your phone, download `reckon.apk` from the newest one and open it. Needs Android 8 or newer with an up-to-date Android System WebView. Every push to `main` builds and publishes a new APK. The app checks for it by itself and in **Settings → Check for updates**; Android asks before installing. This needs the repository to be public.
+
+`android/sideload.keystore` (password `android`) is a shared key, not a secret. For wider distribution, add your own as the Actions secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD` and `KEY_ALIAS` before the first install: Android treats an app with a different key as a different app.
+
+## Or use the web version
 
 1. In this repository, open **Settings → Pages** and set **Source** to **GitHub Actions** (once only). On a free GitHub plan the repository has to be public.
 2. Push to `main`. The *Test and deploy* workflow tests, builds and publishes the app.

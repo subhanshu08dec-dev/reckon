@@ -59,7 +59,7 @@
 .theme-icons .icon:first-child { opacity: calc(1 - var(--on)); transform: rotate(calc(var(--on) * 180deg)) scale(calc(1 - var(--on) * .5)); }
 .theme-icons .icon:last-child { opacity: var(--on); transform: rotate(calc((1 - var(--on)) * -120deg)) scale(calc(.5 + var(--on) * .5)); }
 
-.tabbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 18px); display: grid; justify-content: center; pointer-events: none; transition: translate .5s var(--snap), opacity .25s; }
+.tabbar { position: fixed; z-index: 10; left: 0; right: 0; bottom: calc(var(--safe-bottom) + 18px); display: grid; justify-content: center; pointer-events: none; transition: translate .5s var(--snap), opacity .25s; }
 /* A permanent transition name would switch off the frosting, so it exists only while screens change. */
 html[data-nav] .tabbar { view-transition-name: tabbar; }
 .tabbar::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: -34px; bottom: -60px; background: linear-gradient(180deg, rgb(var(--haze) / 0), rgb(var(--haze) / .92) 62%); }
@@ -108,13 +108,13 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 /* ---- Sheet and toast ---- */
 .sheet-wrap { position: fixed; inset: 0; z-index: 30; display: grid; align-items: end; justify-items: center; }
 .sheet-shade { position: absolute; inset: 0; background: rgb(16 18 22 / .42); }
-.sheet { position: relative; width: 100%; max-width: 500px; padding: 14px 22px calc(env(safe-area-inset-bottom) + 22px); border-radius: 40px 40px 0 0; background: var(--sheet); box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .5), 0 -20px 60px rgb(0 0 0 / .3); display: grid; gap: 18px; touch-action: none; }
+.sheet { position: relative; width: 100%; max-width: 500px; padding: 14px 22px calc(var(--safe-bottom) + 22px); border-radius: 40px 40px 0 0; background: var(--sheet); box-shadow: inset 0 1.5px 1px rgb(255 255 255 / .5), 0 -20px 60px rgb(0 0 0 / .3); display: grid; gap: 18px; touch-action: none; }
 .sheet::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 120px; background: inherit; }
 .sheet-grip { justify-self: center; width: 44px; height: 5px; border-radius: 5px; background: var(--ink-3); opacity: .6; }
 .sheet h2 { font-size: 27px; letter-spacing: -.03em; }
 .sheet-text { color: var(--ink-2); font-size: 17px; margin: -6px 0 4px; text-wrap: pretty; }
 .sheet .cta + .cta { margin-top: -6px; }
-.toast { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top) + 14px); left: 0; right: 0; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 22px; border-radius: 26px; background: #1d1f24; color: #fff; font-weight: 600; font-size: 15px; box-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 20px 40px -10px rgb(0 0 0 / .55); }
+.toast { position: fixed; z-index: 40; top: calc(var(--safe-top) + 14px); left: 0; right: 0; width: fit-content; max-width: calc(100vw - 32px); margin: 0 auto; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 8px 22px; border-radius: 26px; background: #1d1f24; color: #fff; font-weight: 600; font-size: 15px; box-shadow: inset 0 1px 1px rgb(255 255 255 / .25), 0 20px 40px -10px rgb(0 0 0 / .55); }
 .toast button { min-height: 40px; padding: 0 16px; border-radius: 20px; background: #fff; color: #131418; margin-right: -12px; white-space: nowrap; }
 
 /* ---- Bead ---- */

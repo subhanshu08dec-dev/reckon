@@ -1,0 +1,1 @@
+-keepclassmembers class app.reckon.** { @android.webkit.JavascriptInterface <methods>; }

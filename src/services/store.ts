@@ -3,7 +3,7 @@ import { OPS, type Difficulty, type Digits, type Op, type OpConfig, type Problem
 
 export interface Settings {
   theme: 'light' | 'dark';
-  sound: boolean; haptics: boolean;
+  sound: boolean; haptics: boolean; autoUpdate: boolean;
   difficulty: Difficulty; negatives: boolean; decimals: boolean;
   randomRound: boolean; track: boolean;
   lengthMode: 'questions' | 'time'; questions: number; minutes: number;
@@ -25,7 +25,7 @@ const KEY = 'reckon.data', BACKUP = 'reckon.backup', LIVE = 'reckon.live';
 export const DEFAULTS: AppData = {
   version: 1,
   settings: {
-    theme: 'light', sound: true, haptics: true, difficulty: 'normal', negatives: false, decimals: false,
+    theme: 'light', sound: true, haptics: true, autoUpdate: true, difficulty: 'normal', negatives: false, decimals: false,
     randomRound: true, track: true, lengthMode: 'questions', questions: 20, minutes: 2, goal: 40,
   },
   configs: { add: { a: 2, b: 1 }, sub: { a: 2, b: 1 }, mul: { a: 1, b: 1 }, div: { a: 2, b: 1 } },

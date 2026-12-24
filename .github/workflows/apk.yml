@@ -1,0 +1,38 @@
+name: Android APK
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: apk, cancel-in-progress: true }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { VERSION_CODE: '${{ github.run_number }}' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm run types
+      - run: npm test
+      - run: npm run build
+      - run: echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.14.3 }
+      - name: Use your own signing key, if there is one
+        env: { KEYSTORE_BASE64: '${{ secrets.KEYSTORE_BASE64 }}', P: '${{ secrets.KEYSTORE_PASSWORD }}', A: '${{ secrets.KEY_ALIAS }}' }
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.jks"
+            { echo "KEYSTORE_FILE=$RUNNER_TEMP/key.jks"; echo "KEYSTORE_PASSWORD=$P"; echo "KEY_ALIAS=$A"; } >> "$GITHUB_ENV"
+          fi
+      - run: gradle -p android :app:assembleRelease --console=plain
+      - run: cp android/app/build/outputs/apk/release/app-release.apk reckon.apk && $ANDROID_HOME/build-tools/35.0.0/apksigner verify --print-certs reckon.apk
+      - name: Publish the release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          node -e "const t=require('fs').readFileSync('CHANGELOG.md','utf8').split(/^## /m)[1];console.log((t.match(/^- .+$/gm)||[]).join('\n'))" > notes.md
+          gh release create "build-$VERSION_CODE" reckon.apk --target "$GITHUB_SHA" --title "Reckon $VERSION_NAME" --notes-file notes.md

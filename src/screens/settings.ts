@@ -1,7 +1,7 @@
 import type { Screen } from '../router.ts';
 import { feedback, canVibrate } from '../services/feedback.ts';
 import { store, type Settings } from '../services/store.ts';
-import { canInstall, check, install, onInstallable, onUpdateState, promptInstall, updateState } from '../services/updates.ts';
+import { canInstall, isAndroidApp, check, install, onInstallable, onUpdateState, promptInstall, updateState } from '../services/updates.ts';
 import { h, plural } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { lens, toggle } from '../ui/lens.ts';
@@ -40,13 +40,13 @@ export function settingsScreen(): Screen {
     group('Feedback', flag('sound', 'Sound', null, () => feedback.right(1)), flag('haptics', 'Vibration', canVibrate ? null : 'This browser can’t control vibration.', () => feedback.tap(), !canVibrate)),
     group('Progress', flag('track', 'Track performance', 'Saves rounds to Stats. Your streak and goal count either way.'),
       h('button', { class: 'row danger', on: { click: askReset } }, h('span', { class: 'row-text' }, h('b', null, 'Reset progress')))),
-    group('App', update, installRow));
+    group('App', flag('autoUpdate', 'Check automatically', 'Looks for a new version when you open the app and tells you.'), update, installRow));
   drawUpdate(); drawInstall();
   return { el, leave: () => off.forEach((f) => f()) };
 
   function drawUpdate(): void {
     const u = updateState(), busy = u.kind === 'checking' || u.kind === 'installing';
-    const text = { idle: 'Look for a newer version.', checking: 'Checking…', current: 'You have the latest version.', installing: 'Downloading the update. The app restarts by itself.', available: '', error: '', unsupported: 'This is a preview copy. Updates work in the installed app.' }[u.kind];
+    const text = { idle: 'Look for a newer version.', checking: 'Checking…', current: 'You have the latest version.', installing: isAndroidApp ? 'Downloading. Android then asks you to confirm.' : 'Downloading the update. The app restarts by itself.', available: '', error: '', unsupported: 'This is a preview copy. Updates work in the installed app.' }[u.kind];
     const line = u.kind === 'error' ? u.message : u.kind === 'available' ? `Version ${u.release.version}${u.release.version === __VERSION__ ? ' has a newer build' : ' is available'}.` : text;
     const button = pressable(u.kind === 'available'
       ? h('button', { class: 'cta slim', on: { click: () => void install() } }, 'Update and restart')

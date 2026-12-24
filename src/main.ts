@@ -53,6 +53,7 @@ function paintTheme(): void {
   const root = document.documentElement, dark = store.data.settings.theme === 'dark';
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
+  window.Shell?.look(dark || scene === 'celebrate');
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#34373D' : '#EDEEF0');
 }
 store.subscribe((now, before) => { if (now.settings.theme !== before.settings.theme) paintTheme(); });

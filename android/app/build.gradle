@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+def env = { k, d -> def v = System.getenv(k); v ? v : d }
+android {
+  namespace 'app.reckon'
+  compileSdk 35
+  buildFeatures { buildConfig true }
+  defaultConfig {
+    applicationId 'app.reckon'; minSdk 26; targetSdk 35
+    versionCode env('VERSION_CODE', '1') as int; versionName env('VERSION_NAME', '1.0.0')
+    buildConfigField 'String', 'REPO', "\"${env('GITHUB_REPOSITORY', 'subhanshu08dec-dev/reckon')}\""
+  }
+  signingConfigs {
+    // Your own key when the KEYSTORE_* variables are set, otherwise the shared key in this repository (see README).
+    release {
+      storeFile file(env('KEYSTORE_FILE', '../sideload.keystore')); storePassword env('KEYSTORE_PASSWORD', 'android')
+      keyAlias env('KEY_ALIAS', 'sideload'); keyPassword env('KEYSTORE_PASSWORD', 'android')
+    }
+  }
+  buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.pro'; signingConfig signingConfigs.release } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  dependenciesInfo { includeInApk false }
+}
+def web = tasks.register('webAssets', Sync) {
+  doFirst { if (!file('../../dist/index.html').exists()) throw new GradleException('Run "npm run build" first.') }
+  from '../../dist'; into 'src/main/assets/www'; exclude 'sw.js', 'version.json'
+}
+tasks.named('preBuild') { dependsOn web }

@@ -1,17 +1,24 @@
+import { store } from './store.ts';
+
 /**
  * App updates, the way an installed web app really gets them:
  *  1. every deploy publishes version.json next to the app, never cached
  *  2. a different build there means a newer version is live
  *  3. the service worker downloads the new files in the background and waits
  *  4. only after "Update" is tapped does it take over, and the app reloads once
+ *
+ * The Android app works the same way, but compares its build number with the newest GitHub
+ * release and hands the APK to Android, which asks before installing.
  */
-export interface Release { version: string; build: string; date: string; notes: string[] }
+export interface Release { apk?: string; version: string; build: string; date: string; notes: string[] }
 export type UpdateState =
   | { kind: 'idle' } | { kind: 'checking' } | { kind: 'current' }
   | { kind: 'available'; release: Release } | { kind: 'installing'; release: Release }
   | { kind: 'error'; message: string } | { kind: 'unsupported' };
 
-const supported = !__SINGLE__ && 'serviceWorker' in navigator && location.protocol.startsWith('http');
+const shell = window.Shell;
+const supported = Boolean(shell) || (!__SINGLE__ && 'serviceWorker' in navigator && location.protocol.startsWith('http'));
+export const isAndroidApp = Boolean(shell);
 const listeners = new Set<(s: UpdateState) => void>();
 let state: UpdateState = supported ? { kind: 'idle' } : { kind: 'unsupported' };
 let registration: ServiceWorkerRegistration | null = null;
@@ -23,6 +30,15 @@ export function onUpdateState(l: (s: UpdateState) => void): () => void { listene
 
 export async function startUpdates(): Promise<void> {
   if (!supported) return;
+  // By itself: when the app opens, when it comes back after an hour, and hourly while open.
+  const auto = (): void => { if (store.data.settings.autoUpdate && !document.hidden && navigator.onLine && Date.now() - lastCheck > 3_600_000) void check(true); };
+  document.addEventListener('visibilitychange', auto);
+  setInterval(auto, 600_000);
+  if (shell) {
+    window.__update = (what, detail) => { if (what === 'error') set({ kind: 'error', message: detail }); };
+    auto();
+    return;
+  }
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     // The very first install also fires this. There is nothing to reload then.
@@ -33,12 +49,20 @@ export async function startUpdates(): Promise<void> {
   try {
     registration = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   } catch { return; }
-  if (navigator.onLine) void check(true);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastCheck > 3_600_000) void check(true); });
+  auto();
 }
 
 let lastCheck = 0;
+async function fetchApk(app: NonNullable<Window['Shell']>): Promise<Release> {
+  const res = await fetch(`https://api.github.com/repos/${app.repo()}/releases/latest`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+  if (!res.ok) throw new Error(String(res.status));
+  const r = (await res.json()) as { tag_name: string; name: string; body?: string; published_at?: string; assets: { name: string; browser_download_url: string }[] };
+  const build = Number(r.tag_name.replace('build-', '')), apk = r.assets.find((a) => a.name === 'reckon.apk')?.browser_download_url;
+  if (!build || !apk) throw new Error('bad release');
+  return { version: r.name.replace('Reckon ', ''), build: build > app.build() ? String(build) : __BUILD__, date: r.published_at ?? '', apk, notes: [...(r.body ?? '').matchAll(/^- (.+)$/gm)].map((m) => m[1].trim()) };
+}
 async function fetchRelease(): Promise<Release> {
+  if (shell) return fetchApk(shell);
   const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) });
   if (!res.ok) throw new Error(String(res.status));
   const r = (await res.json()) as Partial<Release>;
@@ -67,6 +91,7 @@ export async function install(): Promise<void> {
   if (state.kind !== 'available') return;
   const { release } = state;
   set({ kind: 'installing', release });
+  if (shell) { if (release.apk) shell.update(release.apk); return; }
   try {
     registration ??= (await navigator.serviceWorker.getRegistration()) ?? null;
     if (!registration) throw new Error('no worker');

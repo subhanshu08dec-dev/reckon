@@ -4,6 +4,7 @@
 
 /* A photo studio at two times of day. Glass picks its light up from the room. */
 :root {
+  --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   --ink: #131418;
   --ink-2: rgb(19 20 24 / .7);
   --ink-3: rgb(19 20 24 / .5);
