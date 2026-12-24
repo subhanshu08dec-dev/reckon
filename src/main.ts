@@ -49,7 +49,7 @@ const tabs = lens({
 const bar = h('div', { class: 'tabbar' }, tabs.el);
 const edgeTop = h('div', { class: 'edge edge-top', 'aria-hidden': 'true' }, [1, 2, 3, 4, 5].map(() => h('i')));
 /** Nothing is blurred at the top of a page. It comes in over the first bit of scrolling. */
-function showEdge(): void { edgeTop.style.setProperty('--scrolled', String(Math.min(1, document.querySelector('#screen')!.scrollTop / 28))); }
+function showEdge(): void { const at = Math.min(1, document.querySelector('#screen')!.scrollTop / 28); edgeTop.style.setProperty('--scrolled', String(at)); edgeTop.style.visibility = at ? '' : 'hidden'; }
 document.querySelector('#screen')!.addEventListener('scroll', showEdge, { passive: true });
 document.body.append(edgeTop, h('i', { class: 'edge edge-bottom' }), bar);
 bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);

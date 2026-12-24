@@ -142,3 +142,12 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .sheet .card { background: var(--fill); }
 .row, .due-head { --press-light: rgb(120 120 128 / .2); }
 @media (prefers-reduced-transparency: reduce) { :root { --glass: #fbfbfd; --glass-thick: #fbfbfd; } :root[data-look='dark'] { --glass: #2c2c2e; --glass-thick: #2c2c2e; } }
+
+/* Web views older than version 111 cannot mix colours. They get plain ones. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .tube-body { background: linear-gradient(90deg, var(--body), var(--hot)); }
+  .cta { background: var(--tint); }
+  .lens-switch .lens-track { background: var(--switch-off); }
+  .lens-switch[aria-checked='true'] .lens-track { background: var(--switch-on); }
+  .press::before { background: radial-gradient(circle 170px at var(--px, 50%) var(--py, 50%), var(--press-light), transparent 100%); }
+}

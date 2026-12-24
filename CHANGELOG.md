@@ -2,6 +2,13 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.5.0
+
+- The glass now really bends what is behind it on Android. Until now phones only got a plain blur.
+- The lens stretches and mirrors the page at its rim, and splits light into colours only where it bends.
+- Content blurs away softly under the status bar as you scroll.
+- Every tab icon has its own small animation.
+
 ## 1.4.0
 
 - The tab bar's lens now lifts the bar's edge and splits light into colours at its rim.
