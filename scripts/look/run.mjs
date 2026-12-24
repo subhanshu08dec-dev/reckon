@@ -27,6 +27,7 @@ for (const look of ['dark', 'light']) {
   for (const [name, at] of [['a', 1], ['b', 1.5], ['c', 3], ['d', 4]]) { m('MOVE', X(at) - 6); m('MOVE', X(at)); await wait(2200); shot(`${look}-${name}`); console.log(name, await js(`document.querySelector('.lens-tabs .lens-glass').style.backdropFilter+' up '+document.querySelector('.lens-tabs').style.getPropertyValue('--up')+' '+__ev.splice(0).join(' ')`)); }
   m('MOVE', X(2)); await wait(500); m('UP', X(2)); await wait(1500);
   await js(`document.querySelector('#screen').scrollTo(0,340)`); await wait(1500); shot(`${look}-top`);
+  await js(`document.querySelector('#screen').scrollTo(0,0);location.hash='#/stats'`); await wait(2500); await js(`document.querySelector('#screen').scrollTo(0,420)`); await wait(1200); m('DOWN', X(3)); await wait(300); m('MOVE', X(2.8)); m('MOVE', X(2.1)); await wait(2200); shot(`${look}-stats`); m('MOVE', X(3)); await wait(400); m('UP', X(3)); await wait(1200);
   await js(`location.hash='#/settings'`); await wait(3000); await js(`document.querySelector('#screen').scrollTo(0,260)`); await wait(1500); shot(`${look}-settings`);
 }
 ws.close();

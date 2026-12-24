@@ -63,7 +63,7 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .lens-tabs .lens-glass { backdrop-filter: blur(6px) saturate(1.3); }
 .lens-tabs .lens-cover { background: var(--blob); opacity: calc(1 - var(--up)); }
 .lens-tabs .lens-rim { box-shadow: var(--lens-rim); }
-.lens-tabs .lens-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: .8px; background: var(--lens-edge); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.lens-tabs .lens-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: .8px; background: var(--lens-edge); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .tab { display: grid; justify-items: center; gap: 4px; font-size: 11px; line-height: 13px; font-weight: 500; letter-spacing: .012em; color: var(--tab); }
 .tab .icon { width: 28px; height: 28px; overflow: visible; }
 .tab [data-part] { transform-box: fill-box; transform-origin: 50% 100%; }

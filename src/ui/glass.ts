@@ -12,7 +12,7 @@ interface Glass { depth: number; power: number; split: number; soften: number }
 export type Bend = 'switch' | 'lens' | 'icons' | 'bar';
 const GLASS: Record<Exclude<Bend, 'switch'>, Glass> = {
   lens: { depth: 9, power: 9.4, split: 2, soften: 0.3 },
-  icons: { depth: 9, power: 9.4, split: 0, soften: 0.25 },
+  icons: { depth: 9, power: 9.4, split: 0, soften: 0 },
   bar: { depth: 20, power: 40, split: 0, soften: 0.35 },
 };
 /** Each step of the rainbow: how much further it is thrown, and its share of red, green and blue. */
@@ -49,11 +49,12 @@ async function build(id: string, w: number, h: number, bend: Bend): Promise<stri
   const image = (i: number): string => `<feImage href="${maps[i].href}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m${i}"/>`;
   const move = (i: number, k: number, out: string): string => `<feDisplacementMap in="SourceGraphic" in2="m${i}" scale="${(maps[i].scale * k).toFixed(3)}" xChannelSelector="R" yChannelSelector="G" result="${out}"/>`;
   const add = (n: number, share: number): string => Array.from({ length: n - 1 }, (_, i) => `<feComposite operator="arithmetic" in="${i ? `s${i}` : 'c0'}" in2="c${i + 1}" k1="0" k2="${i ? 1 : share}" k3="${share}" k4="0" result="s${i + 1}"/>`).join('');
+  const soften = glass?.soften ?? 0.4;
   let body: string;
   if (steps.length) body = steps.map(([, share], i) => `${image(i)}${move(i, 1, `d${i}`)}<feColorMatrix in="d${i}" values="${share}" result="c${i}"/>`).join('') + add(steps.length, 1);
   else if (glass) body = image(0) + PLAIN.map((k, i) => move(0, 1 + k, `c${i}`)).join('') + add(PLAIN.length, 1 / PLAIN.length);
   else body = image(0) + move(0, 1, 'c0');
-  document.body.append(svg(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">${body}<feGaussianBlur stdDeviation="${glass?.soften ?? 0.4}"/></filter></svg>`));
+  document.body.append(svg(`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}" color-interpolation-filters="sRGB">${body}${soften ? `<feGaussianBlur stdDeviation="${soften}"/>` : ''}</filter></svg>`));
   return id;
 }
 
