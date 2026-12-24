@@ -40,7 +40,7 @@ function build(route: Route): Screen {
 }
 
 // ---- Tab bar ----
-const NAMES: Record<Tab, string> = { home: 'Practise', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
+const NAMES: Record<Tab, string> = { home: 'Home', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
 const TAB_ICONS = { home: 'tabHome', revise: 'tabRevise', streak: 'tabStreak', stats: 'tabStats', settings: 'tabSettings' } as const;
 const tabs = lens({
   kind: 'tabs', label: 'Main', index: 0, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
@@ -48,7 +48,7 @@ const tabs = lens({
 });
 const bar = h('div', { class: 'tabbar' }, tabs.el);
 document.body.append(h('i', { class: 'edge edge-top' }), h('i', { class: 'edge edge-bottom' }), bar);
-bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 3);
+bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);
 function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name as Tab);
   bar.toggleAttribute('inert', at < 0);

@@ -19,7 +19,7 @@ export interface Lens { el: HTMLElement; readonly index: number; set(i: number, 
 const SIZE: Record<Kind, (cell: number, H: number) => { rest: [number, number]; full: [number, number]; zoom: number }> = {
   switch: () => ({ rest: [39, 24], full: [60, 38], zoom: 1 }),
   segment: (cell, H) => ({ rest: [cell, H - 6], full: [cell + 18, H + 16], zoom: 1.1 }),
-  tabs: (cell, H) => ({ rest: [cell, H - 8], full: [Math.max(cell * 1.3, 88), H + 20], zoom: 1.13 }),
+  tabs: (cell, H) => ({ rest: [cell, H - 8], full: [Math.max(cell * 1.36, 86), H + 17], zoom: 1.14 }),
 };
 /** After a tap the glass rests this long on its new place before it settles. */
 const LINGER = 230;
@@ -39,7 +39,7 @@ export function lens(o: LensOptions): Lens {
   const seen = h('div', { class: 'lens-track lens-seen' }, h('div', { class: 'lens-row' }, o.items.map((draw, i) => h('span', { class: 'lens-item' }, draw(i)))));
   const seenCells = [...seen.firstElementChild!.children] as HTMLElement[];
   const cover = h('i', { class: 'lens-cover' }), view = h('div', { class: 'lens-view' }, isSwitch ? [seen] : [cover, seen]);
-  const glass = h('div', { class: 'lens-glass', 'aria-hidden': 'true' }, view, isSwitch && cover, h('i', { class: 'lens-rim' }));
+  const glass = h('div', { class: 'lens-glass', 'aria-hidden': 'true' }, view, isSwitch && cover, kind === 'tabs' && [h('i', { class: 'prism prism-top' }), h('i', { class: 'prism prism-foot' })], h('i', { class: 'lens-rim' }));
   const el = h('div', {
     class: `lens lens-${kind}`, style: { '--n': n }, 'aria-label': o.label,
     role: isSwitch ? 'switch' : kind === 'segment' ? 'radiogroup' : 'navigation', tabindex: isSwitch ? 0 : undefined,
@@ -71,7 +71,7 @@ export function lens(o: LensOptions): Lens {
     if (nowLive !== live) {
       live = nowLive;
       view.style.filter = live && warp ? `url(#${warp})` : '';
-      glass.style.backdropFilter = live && warpBehind ? `url(#${warpBehind})` : '';
+      glass.style.backdropFilter = live && warpBehind ? `url(#${warpBehind}) saturate(1.25)` : '';
     }
     if (isSwitch) { el.style.setProperty('--on', clamp(tint.value, 0, 1).toFixed(3)); return; }
     // What the glass covers is cut out of the track, with a sharp edge, so nothing shows twice.
@@ -97,7 +97,7 @@ export function lens(o: LensOptions): Lens {
     const [fw, fh] = size.full;
     view.style.width = `${fw}px`; view.style.height = `${fh}px`;
     seen.style.width = `${W}px`; seen.style.height = `${H}px`;
-    void bendFilter(fw, fh, isSwitch ? 'switch' : 'lens').then((id) => { warp = id; });
+    void bendFilter(fw, fh, isSwitch ? 'switch' : 'clear').then((id) => { warp = id; });
     if (kind === 'tabs' && canBendBehind) void bendFilter(fw, fh, 'lens', true).then((id) => { warpBehind = id; });
     x.jump(centre(index)); tint.jump(index);
     draw();
@@ -141,7 +141,7 @@ export function lens(o: LensOptions): Lens {
       dragged = true;
       el.setPointerCapture(dragId);
       // Held on the knob it keeps its grip. Held elsewhere it comes to the finger.
-      const at = e.clientX - track.getBoundingClientRect().left;
+      const at = downX - track.getBoundingClientRect().left;
       grab = Math.abs(at - x.value) < size.rest[0] * 0.75 ? x.value - at : 0;
     }
     if (!dragged) return;

@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.4.0
+
+- The tab bar's lens now lifts the bar's edge and splits light into colours at its rim.
+- What lies behind the bar bends and stretches instead of only blurring.
+- New, cleaner tab icons.
+
 ## 1.3.0
 
 - Switches, pickers and the tab bar rebuilt to move and bend light like iOS.

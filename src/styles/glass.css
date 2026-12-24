@@ -54,15 +54,23 @@
 html[data-nav] .tabbar { view-transition-name: tabbar; }
 .no-tabs .tabbar { translate: 0 130px; opacity: 0; }
 .no-tabs .tabbar > * { pointer-events: none; }
-.lens-tabs { pointer-events: auto; width: min(370px, calc(100vw - 40px)); --h: 66px; }
-.lens-tabs > .lens-track { background: color-mix(in srgb, var(--bar) calc(100% - var(--up) * 22%), transparent); }
+.lens-tabs { pointer-events: auto; width: min(370px, calc(100vw - 41px)); --h: 68px; }
+.lens-tabs > .lens-track { background: color-mix(in srgb, var(--bar) calc(100% - var(--up) * 16%), transparent); }
 .lens-tabs .lens-row { padding: 0 4px; }
 .lens-tabs .lens-view { background: none; }
 .lens-tabs .lens-seen { background: none; }
+/* At rest the chosen tab sits on a frosted patch. The clear lens appears only while it is held or moving. */
+.lens-tabs .lens-glass { backdrop-filter: blur(7px) saturate(1.3); }
 .lens-tabs .lens-cover { background: var(--blob); opacity: calc(1 - var(--up)); }
-.lens-tabs .lens-rim { box-shadow: inset 0 0 0 .8px var(--rim-dark), inset 0 0 0 1.5px var(--rim-light), inset 0 0 14px rgb(255 255 255 / .1), inset 0 8px 12px -8px rgb(0 0 0 / .25); }
-.tab { display: grid; justify-items: center; gap: 3px; font-size: 11px; font-weight: 500; letter-spacing: .005em; }
-.tab .icon { width: 27px; height: 27px; }
+/* One hairline, warm on one side and cool on the other, like light leaving a real edge. */
+.lens-tabs .lens-rim { box-shadow: inset 0 0 10px rgb(255 255 255 / .07); }
+.lens-tabs .lens-rim::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1px; background: conic-gradient(from 20deg, var(--edge-a), rgb(120 170 255 / .8) 9%, var(--edge-b) 20%, rgb(130 210 255 / .7) 30%, var(--edge-b) 38%, rgb(255 120 120 / .85) 44%, var(--edge-a) 52%, rgb(255 190 120 / .8) 60%, rgb(120 150 255 / .6) 68%, var(--edge-a) 78%, rgb(255 200 140 / .7) 88%, var(--edge-a)); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* The two ovals where light splits into colours, at the head and foot of the lens. */
+.prism { position: absolute; left: 27%; right: 27%; height: 8.500%; border-radius: 50%; opacity: calc(var(--up) * var(--prism)); filter: blur(1px); }
+.prism-foot { bottom: 1.800%; background: linear-gradient(90deg, transparent, #ff4a2a 7%, #ffb02e 13%, #35d56a 20%, #3f7bff 29%, #8a93b8 42%, #a9aebf 55%, #ff3a2a 70%, #2fc95a 80%, #3a63ff 90%, transparent); mask-image: linear-gradient(0deg, #000 45%, transparent); }
+.prism-top { top: 1.800%; background: linear-gradient(90deg, transparent, #2f6bff 9%, #36bfe0 18%, #7f8cab 34%, #9aa0b0 58%, #ff8a3a 76%, #ff4a3a 86%, transparent); mask-image: linear-gradient(180deg, #000 40%, transparent); opacity: calc(var(--up) * var(--prism) * .8); }
+.tab { display: grid; justify-items: center; gap: 4px; font-size: 11px; line-height: 13px; font-weight: 500; letter-spacing: .012em; color: var(--tab); }
+.tab .icon { width: 28px; height: 28px; }
 .lens-seen .tab { color: var(--accent); font-weight: 600; }
 
 /* Content melts away under the status bar and the tab bar. */

@@ -14,7 +14,7 @@
   --glass: rgb(255 255 255 / .62); --glass-thick: rgb(249 249 251 / .84);
   --shine: inset 0 0 0 .5px rgb(255 255 255 / .7), inset 1px 1.5px 1px -.5px #fff, inset -1px -1.5px 1px -.5px rgb(255 255 255 / .9), inset 0 0 8px rgb(255 255 255 / .35);
   --float: 0 8px 28px rgb(0 0 0 / .13), 0 1px 4px rgb(0 0 0 / .07);
-  --bar: rgb(255 255 255 / .56); --blob: rgb(120 120 128 / .2); --rim-dark: rgb(0 0 0 / .2); --rim-light: rgb(255 255 255 / .85); --switch-on: #34c759; --switch-off: #dcdce0;
+  --bar: rgb(250 250 252 / .58); --tab: #2c2c2e; --prism: .5; --edge-a: rgb(120 124 136 / .75); --edge-b: rgb(255 255 255 / .95); --blob: rgb(120 120 128 / .2); --rim-dark: rgb(0 0 0 / .2); --rim-light: rgb(255 255 255 / .85); --switch-on: #34c759; --switch-off: #dcdce0;
   --haze: 242 242 247; --chart: var(--accent); --chart-soft: rgb(120 120 128 / .32);
   --good: #0a7d2c; --bad: #d70022;
 }
@@ -25,7 +25,7 @@
   --glass: rgb(44 44 48 / .58); --glass-thick: rgb(36 36 39 / .84);
   --shine: inset 0 0 0 .5px rgb(255 255 255 / .16), inset 1px 1.5px 1px -.5px rgb(255 255 255 / .5), inset -1px -1.5px 1px -.5px rgb(255 255 255 / .28), inset 0 0 8px rgb(255 255 255 / .06);
   --float: 0 8px 28px rgb(0 0 0 / .5);
-  --bar: rgb(28 28 31 / .5); --blob: rgb(255 255 255 / .17); --rim-dark: rgb(0 0 0 / .75); --rim-light: rgb(255 255 255 / .2); --switch-on: #30d158; --switch-off: #4e4d52;
+  --bar: rgb(22 22 25 / .54); --tab: #dededf; --prism: .55; --edge-a: rgb(255 255 255 / .62); --edge-b: rgb(255 255 255 / .3); --blob: rgb(255 255 255 / .17); --rim-dark: rgb(0 0 0 / .75); --rim-light: rgb(255 255 255 / .2); --switch-on: #30d158; --switch-off: #4e4d52;
   --haze: 0 0 0; --chart-soft: rgb(120 120 128 / .5); --good: #30d158; --bad: #ff6961;
 }
 /* Each operation has one colour, kept in the content layer. --op-mark is the shade that reads as text. */
