@@ -33,12 +33,12 @@ export function homeScreen(): Screen {
     h('div', { class: 'today-scale', 'aria-hidden': 'true' }, h('span', null, 0), h('span', null, goal / 2), h('span', null, goal)), tube.el));
 
   const cards = OPS.map((op) => opCard(op));
-  const random = settings.randomRound && pressable(h('button', { class: 'random glass', on: { click: () => push({ name: 'setup', op: 'mix' }) } },
+  const random = settings.randomRound && pressable(h('button', { class: 'random  card', on: { click: () => push({ name: 'setup', op: 'mix' }) } },
     h('span', { class: 'random-beads', 'aria-hidden': 'true' }, OPS.map((op) => h('i', { 'data-op': op }, sign(op)))),
     h('span', { class: 'random-text' }, h('b', null, 'Random round'), h('small', null, 'All four, shuffled')), icon('shuffle')), { grow: 1.02 });
 
   const due = store.data.revision.topics.filter((t) => isDue(t, today)).length;
-  const reviseRow = due > 0 && pressable(h('button', { class: 'random glass revise-row', 'data-op': 'rev', on: { click: () => openTab('revise') } }, h('i', { class: 'op-dot' }, icon('revise')), h('span', { class: 'random-text' }, h('b', null, `${plural(due, 'topic')} to revise`), h('small', null, 'Due today')), icon('next')), { grow: 1.02 });
+  const reviseRow = due > 0 && pressable(h('button', { class: 'random  card revise-row', 'data-op': 'rev', on: { click: () => openTab('revise') } }, h('i', { class: 'op-dot' }, icon('revise')), h('span', { class: 'random-text' }, h('b', null, `${plural(due, 'topic')} to revise`), h('small', null, 'Due today')), icon('next')), { grow: 1.02 });
   const el = h('main', { class: 'page home' },
     h('header', { class: 'top' }, h('h1', { class: 'wordmark' }, 'Reckon'), chip),
     card, reviseRow, h('div', { class: 'ops' }, cards), random);

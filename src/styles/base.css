@@ -1,6 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
-html { height: 100%; background: #aab0b8; color-scheme: light; -webkit-text-size-adjust: 100%; }
-html[data-look='dark'] { background: #151619; color-scheme: dark; }
+html { height: 100%; background: #f2f2f7; color-scheme: light; -webkit-text-size-adjust: 100%; }
+html[data-look='dark'] { background: #000; color-scheme: dark; }
 body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 500 16px/1.4 'Inter Display', Inter, system-ui, sans-serif; letter-spacing: .002em; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .room { position: fixed; inset: 0; background: var(--room); }
 #screen { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; view-transition-name: screen; }
@@ -12,7 +12,7 @@ b { font-weight: 600; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -.022em; line-height: 1.1; }
 p, h1, h2, h3 { text-wrap: balance; }
 :focus { outline: none; }
-:focus-visible { outline: 3px solid #2f9dff; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 [hidden] { display: none !important; }
 .num { font-variant-numeric: tabular-nums; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -51,7 +51,7 @@ html[data-dir='left'] { --go: -1; }
 @keyframes slide-out { to { opacity: 0; transform: translateX(calc(var(--go, 1) * -26px)); } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--go, 1) * 44px)); } }
 /* A card grows into the coloured top of its set-up screen. */
-::view-transition-group(hero) { border-radius: 38px; overflow: clip; animation-duration: 520ms; z-index: 1; }
+::view-transition-group(hero) { border-radius: 26px; overflow: clip; animation-duration: 520ms; z-index: 1; }
 ::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
 ::view-transition-old(hero) { animation-duration: 160ms; }
 ::view-transition-group(question) { animation-duration: 480ms; z-index: 2; }

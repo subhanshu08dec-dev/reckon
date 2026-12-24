@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="room">#C6CAD0</color>
+  <color name="room">#F2F2F7</color>
   <style name="App" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/room</item>
     <item name="android:statusBarColor">@android:color/transparent</item>

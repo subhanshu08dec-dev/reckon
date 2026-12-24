@@ -37,9 +37,9 @@ export function resultsScreen(): Screen {
   const next = pressable(h('button', { class: 'cta', on: { click: () => (streakUp ? replace({ name: 'celebrate' }) : home()) } }, 'Continue'), { grow: 1.03 });
   const retry = missed.length > 0 && pressable(h('button', { class: 'cta quiet', on: { click: () => again(missed) } }, missed.length === 1 ? 'Try the missed one again' : `Try the ${missed.length} missed again`), { grow: 1.02 });
   const more = h('div', { class: 'results-more' },
-    h('dl', { class: 'facts glass' }, facts.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', { class: 'num' }, v)))),
+    h('dl', { class: 'facts  card' }, facts.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', { class: 'num' }, v)))),
     news.map((t) => h('p', { class: 'news' }, t)),
-    missed.length > 0 && h('section', { class: 'missed' }, h('h2', null, 'Worth another look'), h('div', { class: 'list glass' }, missed.map(missedRow)), retry));
+    missed.length > 0 && h('section', { class: 'missed' }, h('h2', null, 'Worth another look'), h('div', { class: 'list  card' }, missed.map(missedRow)), retry));
   const el = h('main', { class: 'results', 'data-op': op },
     sky, h('section', { class: 'score' }, headline, h('p', { class: 'score-line' }, score.el, h('span', { class: 'num' }, `/${session.asked}`)), tube.el), more,
     h('footer', { class: 'dock' }, next));

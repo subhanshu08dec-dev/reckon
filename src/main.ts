@@ -18,6 +18,7 @@ import { feedback } from './services/feedback.ts';
 import { keepData, store } from './services/store.ts';
 import { onUpdateState, startUpdates } from './services/updates.ts';
 import { h } from './ui/dom.ts';
+import { bendEdges } from './ui/glass.ts';
 import { icon } from './ui/icons.ts';
 import { lens } from './ui/lens.ts';
 import { toast } from './ui/sheet.ts';
@@ -41,11 +42,12 @@ function build(route: Route): Screen {
 // ---- Tab bar ----
 const NAMES: Record<Tab, string> = { home: 'Practise', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
 const tabs = lens({
-  kind: 'tabs', label: 'Main', index: 0, magnify: 1.2, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
-  items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(t === 'home' ? 'practise' : t))),
+  kind: 'tabs', label: 'Main', index: 0, magnify: 1.12, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
+  items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(t === 'home' ? 'practise' : t), h('span', null, NAMES[t]))),
 });
 const bar = h('div', { class: 'tabbar' }, tabs.el);
-document.body.append(bar);
+document.body.append(h('i', { class: 'edge edge-top' }), h('i', { class: 'edge edge-bottom' }), bar);
+bendEdges(tabs.el.querySelector<HTMLElement>('.lens-track')!, 9, 26);
 function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name as Tab);
   bar.toggleAttribute('inert', at < 0);
@@ -60,7 +62,7 @@ function paintTheme(): void {
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
   window.Shell?.look(dark || scene === 'celebrate');
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#34373D' : '#EDEEF0');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#000000' : '#F2F2F7');
 }
 const phoneDark = matchMedia('(prefers-color-scheme: dark)');
 function followPhone(): void {

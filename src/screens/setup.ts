@@ -43,7 +43,7 @@ export function setupScreen(op: Op | 'mix'): Screen {
     summary.replaceChildren(h('b', null, s.lengthMode === 'time' ? plural(s.minutes, 'minute') : plural(s.questions, 'question')), h('small', null, LEVELS.find((l) => l.id === s.difficulty)!.name));
   };
   describe();
-  const plan = pressable(h('button', { class: 'plan glass', on: { click: () => openPlan(() => { describe(); another(); }) } }, summary, h('span', { class: 'plan-more' }, 'Change', icon('next'))), { grow: 1.015 });
+  const plan = pressable(h('button', { class: 'plan  card', on: { click: () => openPlan(() => { describe(); another(); }) } }, summary, h('span', { class: 'plan-more' }, 'Change', icon('next'))), { grow: 1.015 });
   const start = pressable(h('button', { class: 'cta', on: { click: () => { flow.spec = roundSpec(op); push({ name: 'practice' }, { question: line }); } } }, 'Start'), { grow: 1.03 });
 
   const el = h('main', { class: 'setup', 'data-op': op }, hero, h('div', { class: 'setup-body' }, mix ? mixList() : pickers(op, another), plan), h('footer', { class: 'dock' }, start));
@@ -76,7 +76,7 @@ function pickers(op: Op, changed: () => void): HTMLElement {
     h('div', { class: 'picker' }, h('span', null, h('b', null, op === 'div' ? 'Divided by' : 'Second number'), h('small', null, 'digits')), second.el), note);
 }
 function mixList(): HTMLElement {
-  return h('div', { class: 'list glass' }, OPS.map((op) => pressable(h('button', { class: 'row', 'data-op': op, on: { click: () => push({ name: 'setup', op }) } },
+  return h('div', { class: 'list  card' }, OPS.map((op) => pressable(h('button', { class: 'row', 'data-op': op, on: { click: () => push({ name: 'setup', op }) } },
     h('i', { class: 'op-dot' }, sign(op)), h('span', { class: 'row-text' }, h('b', null, OP_INFO[op].name)), h('span', { class: 'row-value' }, sizeText(op)), icon('next')), { grow: 1 })));
 }
 

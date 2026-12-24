@@ -24,10 +24,10 @@ export function streakScreen(): Screen {
     h('section', { class: 'streak-hero' }, poke,
       h('p', { class: `streak-number num${doneToday ? ' is-lit' : ''}` }, now), h('h1', { class: 'streak-words' }, 'day streak'),
       h('p', { class: 'streak-status' }, status)),
-    h('section', { class: 'panel glass' }, weekStrip(days, today)),
-    h('section', { class: 'panel glass goal-panel' }, h('div', { class: 'panel-head' }, h('h2', null, 'Daily goal'), h('span', { class: 'num' }, `${asked} of ${goal}`)), new Tube({ value: Math.min(1, asked / goal) }).el),
+    h('section', { class: 'panel  card' }, weekStrip(days, today)),
+    h('section', { class: 'panel  card goal-panel' }, h('div', { class: 'panel-head' }, h('h2', null, 'Daily goal'), h('span', { class: 'num' }, `${asked} of ${goal}`)), new Tube({ value: Math.min(1, asked / goal) }).el),
     calendar(days, today),
-    h('section', { class: 'panel glass pair' },
+    h('section', { class: 'panel  card pair' },
       h('div', null, h('b', { class: 'num' }, best), h('span', null, `longest streak`)),
       h('div', null, h('b', { class: 'num' }, Object.values(days).filter((d) => d.done).length), h('span', null, 'days practised'))),
     h('p', { class: 'fine' }, `A day counts once you finish a round with at least ${MIN_ANSWERS} answers and half of them right.`),
@@ -65,5 +65,5 @@ function calendar(days: typeof store.data.progress.days, today: DayKey): HTMLEle
     animate(grid, [{ opacity: 0, transform: `translateX(${by * 36}px)` }, { opacity: 1, transform: 'none' }], { ease: EASE.snap, fill: 'none' });
   }
   draw();
-  return h('section', { class: 'panel glass cal' }, h('div', { class: 'panel-head' }, name, h('span', { class: 'cal-nav' }, older, newer)), grid, detail);
+  return h('section', { class: 'panel  card cal' }, h('div', { class: 'panel-head' }, name, h('span', { class: 'cal-nav' }, older, newer)), grid, detail);
 }

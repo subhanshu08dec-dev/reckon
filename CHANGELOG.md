@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.2.0
+
+- New look based on Apple's Liquid Glass rules: calm solid cards, with glass only on the controls that float above them.
+- Tab names under the icons.
+- Switches, pickers and the tab bar turn to glass while you hold them.
+
 ## 1.1.0
 
 - New Revise tab: add what you study and Reckon plans every revision, for life.

@@ -38,16 +38,17 @@ export function lens(o: LensOptions): Lens {
   let W = 0, H = 0, gw = 0, gh = 0, ready = false, stop: (() => void) | null = null;
 
   const centre = (i: number): number => {
-    if (isSwitch) { const edge = H * 0.6; return i ? W - edge : edge; }
+    if (isSwitch) { const edge = gw / 2 + 2; return i ? W - edge : edge; }
     return cells[i].offsetLeft + cells[i].offsetWidth / 2;
   };
   const draw = (): void => {
-    const c = x.value, speed = clamp(Math.abs(x.velocity) / 2600, 0, 0.26), up = lift.value;
-    glass.style.transform = `translate(${c - gw / 2}px, ${(H - gh) / 2}px) scale(${1 + speed + up * 0.07}, ${1 - speed * 0.5 + up * 0.07})`;
-    seen.style.transform = `translate(${gw / 2 - c * m}px, ${gh / 2 - (H * m) / 2}px) scale(${m})`;
+    const c = x.value, speed = clamp(Math.abs(x.velocity) / 2600, 0, 0.2), up = clamp(Math.max(lift.value, speed * 7), 0, 1), z = 1 + (m - 1) * up;
+    glass.style.transform = `translate(${c - gw / 2}px, ${(H - gh) / 2}px) scale(${1 + speed + up * (isSwitch ? 0.36 : 0.14)}, ${1 - speed * 0.4 + up * (isSwitch ? 0.5 : o.kind === 'tabs' ? 0.24 : 0.42)})`;
+    el.style.setProperty('--up', up.toFixed(3));
+    seen.style.transform = `translate(${gw / 2 - c * z}px, ${gh / 2 - (H * z) / 2}px) scale(${z})`;
     cells.forEach((cell) => {
       const d = Math.abs(cell.offsetLeft + cell.offsetWidth / 2 - c);
-      (cell.firstElementChild as HTMLElement | null)?.style.setProperty('opacity', String(smooth(gw * 0.2, gw * 0.52, d)));
+      (cell.firstElementChild as HTMLElement | null)?.style.setProperty('opacity', String(smooth(gw * 0.44, gw * 0.7, d)));
     });
     if (isSwitch) el.style.setProperty('--on', String(clamp((c - centre(0)) / (centre(1) - centre(0)), 0, 1)));
   };

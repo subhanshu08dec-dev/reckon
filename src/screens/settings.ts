@@ -5,7 +5,7 @@ import { store, type Settings } from '../services/store.ts';
 import { canInstall, isAndroidApp, check, install, onInstallable, onUpdateState, promptInstall, updateState } from '../services/updates.ts';
 import { h, plural } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
-import { lens, segment, toggle } from '../ui/lens.ts';
+import { segment, toggle } from '../ui/lens.ts';
 import { animate, EASE } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
 import { Roll } from '../ui/roll.ts';
@@ -17,13 +17,8 @@ type Flag = { [K in keyof Settings]: Settings[K] extends boolean ? K : never }[k
 
 export function settingsScreen(): Screen {
   const s = store.data.settings;
-  // The Dark / Light switch: the lens carries the sun or moon, the other side names the mode.
-  const themeSwitch = lens({
-    kind: 'switch', label: 'Dark mode', index: s.theme === 'dark' ? 1 : 0, magnify: 1.12, onChange: (i) => store.update({ settings: { ...store.data.settings, theme: i ? 'dark' : 'light', autoTheme: false } }),
-    items: [() => h('b', null, 'Dark'), () => h('b', null, 'Light')],
-  });
+  const themeSwitch = toggle('Dark mode', s.theme === 'dark', (on) => store.update({ settings: { ...store.data.settings, theme: on ? 'dark' : 'light', autoTheme: false } }));
   themeSwitch.el.classList.add('theme-switch');
-  themeSwitch.el.querySelector('.lens-glass')!.append(h('span', { class: 'theme-icons' }, icon('sun'), icon('moon')));
 
   const goal = new Roll(s.goal, 'num');
   const goalTube = new Tube({ value: s.goal, tint: true, input: { label: 'Daily goal', min: 10, max: 150, step: 10, text: (v) => plural(v, 'question'), onInput: (v) => { goal.set(v); store.set('goal', v); } } });
@@ -41,8 +36,8 @@ export function settingsScreen(): Screen {
   const update = h('div', { class: 'update', 'aria-live': 'polite' }), installRow = h('div');
   const el = h('main', { class: 'page settings' },
     h('header', { class: 'top' }, h('h1', null, 'Settings')),
-    h('section', { class: 'theme-stage' }, themeSwitch.el),
-    h('div', { class: 'list glass theme-row' }, h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Match the phone'), h('small', null, 'Follows the phone’s dark mode.')), autoTheme.el)),
+    group('Appearance', h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Dark mode')), themeSwitch.el),
+      h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Match the phone'), h('small', null, 'Follows the phone’s dark mode.')), autoTheme.el)),
     group('Practice', h('div', { class: 'pad-in' }, lengthControl(), difficultyControl()),
       flag('randomRound', 'Random question mode', 'Adds a round on Home that shuffles all four operations.'),
       flag('negatives', 'Negative answers', 'Allows questions like 7 − 45 in subtraction.'),
@@ -87,7 +82,7 @@ export function settingsScreen(): Screen {
 }
 
 const action = (name: string, about: string | null, run: () => void): HTMLElement => h('button', { class: 'row', on: { click: run } }, h('span', { class: 'row-text' }, h('b', null, name), about && h('small', null, about)), icon('next'));
-const group = (title: string, ...rows: (Node | false)[]): HTMLElement => h('section', { class: 'group' }, h('h2', null, title), h('div', { class: 'list glass' }, rows));
+const group = (title: string, ...rows: (Node | false)[]): HTMLElement => h('section', { class: 'group' }, h('h2', null, title), h('div', { class: 'list  card' }, rows));
 
 function flag(key: Flag, name: string, about: string | null, onTurnedOn?: () => void, disabled = false): HTMLElement {
   const t = toggle(name, store.data.settings[key] && !disabled, (on) => { store.set(key, on); if (on) onTurnedOn?.(); });

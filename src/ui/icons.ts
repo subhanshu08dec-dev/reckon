@@ -14,8 +14,6 @@ const ICONS = {
   next: line('<path d="M9.500 5.500 16 12l-6.500 6.500"/>'),
   check: line('<path d="M5 12.800 9.800 17.500 19 7.500" stroke-width="3"/>'),
   shuffle: line('<path d="M3.500 7h3c4.500 0 6.500 10 11 10h3M3.500 17h3c1.600 0 2.900-1.300 4-3M13.500 10c1.100-1.700 2.400-3 4-3h3M18 4.500 20.500 7 18 9.500M18 14.500l2.500 2.500-2.500 2.500"/>'),
-  sun: '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.400" stroke="none"/><path fill="none" d="M12 2.600v2M12 19.400v2M2.600 12h2M19.400 12h2M5.350 5.350l1.400 1.400M17.250 17.250l1.400 1.400M18.650 5.350l-1.400 1.400M6.750 17.250l-1.400 1.400"/></svg>',
-  moon: '<svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.500 14.200A8.700 8.700 0 0 1 9.800 3.500a8.700 8.700 0 1 0 10.700 10.700Z"/></svg>',
 } as const;
 export type IconName = keyof typeof ICONS;
 export const icon = (name: IconName): SVGSVGElement => svg(ICONS[name]);

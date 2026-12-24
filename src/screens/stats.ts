@@ -30,8 +30,8 @@ function revisionStats(): HTMLElement[] {
   const bars = weeks.map((w, i) => h('button', { class: `bar${w.count ? '' : ' none'}`, 'aria-label': `Week of ${longDay(w.from)}`, on: { click: () => choose(i), focus: () => choose(i) } }, h('i', { style: { height: `${w.count ? Math.max(4, (w.count / top) * 100) : 0}%` } })));
   const choose = (i: number): void => { bars.forEach((b, j) => b.classList.toggle('on', i === j)); read.replaceChildren(h('b', { class: 'num' }, plural(weeks[i].count, 'revision')), h('span', null, i === weeks.length - 1 ? 'This week' : `Week of ${shortDay.format(toDate(weeks[i].from))}`)); };
   choose(weeks.length - 1);
-  return [h('section', { class: 'panel glass rev-facts' }, cell(active.length, 'active topics'), cell(r.logs.filter((l) => l.kind === KIND.revision).length, 'revisions done'), cell(revisionStreak(r, now), 'day streak'), cell(active.filter((t) => isDue(t, now)).length, 'pending now'), cell(active.filter(isLifetime).length, 'in lifetime mode')),
-    h('section', { class: 'panel glass chart' }, h('h2', null, 'Revisions per week'), read, h('div', { class: 'chart-box' }, h('span', { class: 'chart-top num' }, top), h('div', { class: 'chart-plot', role: 'group', 'aria-label': 'Revisions per week, last 12 weeks', style: { 'grid-template-columns': 'repeat(12, 1fr)' } }, bars)), h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(weeks[0].from))), h('span', null, 'This week')))];
+  return [h('section', { class: 'panel  card rev-facts' }, cell(active.length, 'active topics'), cell(r.logs.filter((l) => l.kind === KIND.revision).length, 'revisions done'), cell(revisionStreak(r, now), 'day streak'), cell(active.filter((t) => isDue(t, now)).length, 'pending now'), cell(active.filter(isLifetime).length, 'in lifetime mode')),
+    h('section', { class: 'panel  card chart' }, h('h2', null, 'Revisions per week'), read, h('div', { class: 'chart-box' }, h('span', { class: 'chart-top num' }, top), h('div', { class: 'chart-plot', role: 'group', 'aria-label': 'Revisions per week, last 12 weeks', style: { 'grid-template-columns': 'repeat(12, 1fr)' } }, bars)), h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(weeks[0].from))), h('span', null, 'This week')))];
 }
 function practiceStats(): (HTMLElement | string)[] {
   const { ops, sessions, best } = store.data.progress, all = totals(ops), wrong = all.asked - all.correct;
@@ -42,7 +42,7 @@ function practiceStats(): (HTMLElement | string)[] {
 
   const share = accuracy(all);
   return [
-    h('section', { class: 'panel glass total' },
+    h('section', { class: 'panel  card total' },
       h('div', { class: 'total-row' },
         h('div', null, h('b', { class: 'num big' }, all.asked.toLocaleString('en-IN')), h('span', null, 'questions answered')),
         h('div', { class: 'total-side' }, h('b', { class: 'num' }, percent(share)), h('span', null, 'accuracy'))),
@@ -52,13 +52,13 @@ function practiceStats(): (HTMLElement | string)[] {
         h('span', null, h('i', { class: 'key wrong' }, icon('close')), h('b', { class: 'num' }, wrong.toLocaleString('en-IN')), ' incorrect')),
       h('p', { class: 'total-time' }, h('span', null, 'Average response time'), h('b', { class: 'num' }, seconds(pace(all))))),
     activity(),
-    h('section', { class: 'panel glass' }, h('h2', null, 'By operation'), OPS.map((op) => {
+    h('section', { class: 'panel  card' }, h('h2', null, 'By operation'), OPS.map((op) => {
       const t = ops[op], a = accuracy(t);
       return h('div', { class: 'op-row', 'data-op': op }, h('i', { class: 'op-dot' }, sign(op)),
         h('div', { class: 'op-main' }, h('div', null, h('b', null, OP_INFO[op].name), h('span', { class: 'num' }, t.asked ? percent(a) : 'Not yet')), h('div', { class: 'meter' }, h('i', { style: { width: percent(a) } })),
           h('small', { class: 'num' }, t.asked ? `${plural(t.asked, 'question')}, ${seconds(pace(t))} each` : 'No questions so far')));
     })),
-    h('section', { class: 'panel glass' }, h('h2', null, 'Personal bests'), h('div', { class: 'bests' },
+    h('section', { class: 'panel  card' }, h('h2', null, 'Personal bests'), h('div', { class: 'bests' },
       bestItem('Best round', best.round ? `${best.round.correct}/${best.round.asked}` : null, best.round && roundName(best.round)),
       bestItem('Fastest round', best.fastest ? seconds(pace(best.fastest)) : null, best.fastest && roundName(best.fastest)),
       bestItem('Longest run', best.run ? String(best.run) : null, 'right in a row'))),
@@ -98,7 +98,7 @@ function activity(): HTMLElement {
   const pickMetric = segment('Show', METRICS.map((m) => m.name), 0, (i) => { metric = METRICS[i]; draw(); });
   pickMetric.el.classList.add('wide');
   draw();
-  return h('section', { class: 'panel glass chart' }, h('h2', null, 'Daily activity'), pickMetric.el, read, h('div', { class: 'chart-box' }, axis, plot),
+  return h('section', { class: 'panel  card chart' }, h('h2', null, 'Daily activity'), pickMetric.el, read, h('div', { class: 'chart-box' }, axis, plot),
     h('div', { class: 'chart-days', 'aria-hidden': 'true' }, h('span', null, shortDay.format(toDate(keys[0]))), h('span', null, 'Today')));
 }
 
@@ -119,5 +119,5 @@ function history(sessions: SessionRecord[]): HTMLElement | false {
     more.hidden = shown >= sessions.length;
   }
   show();
-  return h('section', { class: 'panel glass' }, h('h2', null, 'History'), list, more);
+  return h('section', { class: 'panel  card' }, h('h2', null, 'History'), list, more);
 }

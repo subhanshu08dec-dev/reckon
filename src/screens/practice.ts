@@ -31,7 +31,7 @@ export function practiceScreen(): Screen {
   const count = new Roll('', 'num'), tube = new Tube({ value: 0, tone: 1 });
   const pads = [0, 1, 2, 3].map((i) => {
     const text = new Roll('', 'num'), flood = h('i', { class: 'flood' }), mark = h('i', { class: 'pad-mark' });
-    const btn = pressable(h('button', { class: 'pad glass', on: { click: (e) => answer(i, e) } }, flood, text.el, mark), { grow: 1.03, silent: true });
+    const btn = pressable(h('button', { class: 'pad  card', on: { click: (e) => answer(i, e) } }, flood, text.el, mark), { grow: 1.03, silent: true });
     return { btn, text, flood, mark };
   });
   const el = h('main', { class: 'practice', 'data-op': round.current.op },

@@ -77,7 +77,7 @@ function dueCard(c: R.DueCard): HTMLElement {
   const head = h('button', { class: 'due-head', 'aria-expanded': String(kept.open.has(c.key)), on: { click: () => { const open = !kept.open.has(c.key); if (open) kept.open.add(c.key); else kept.open.delete(c.key); head.setAttribute('aria-expanded', String(open)); list.hidden = !open; if (open) animate(list, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { ease: EASE.snap, fill: 'none' }); } } },
     h('span', { class: `badge${c.overdue ? ' late' : ''}` }, c.overdue ? 'Overdue' : 'Revision pending'), h('b', null, c.title), h('span', { class: 'due-where' }, `${c.chapter} · ${c.subject}`), icon('next'));
   list.hidden = !kept.open.has(c.key);
-  const el = h('section', { class: 'panel glass due' }, head, list, pressable(h('button', { class: 'cta slim', on: { click: () => reviseWithUndo(c.topics.map((t) => t.id), el) } }, many ? 'Mark all revised' : 'Mark as revised'), { grow: 1.02 }));
+  const el = h('section', { class: 'panel  card due' }, head, list, pressable(h('button', { class: 'cta slim', on: { click: () => reviseWithUndo(c.topics.map((t) => t.id), el) } }, many ? 'Mark all revised' : 'Mark as revised'), { grow: 1.02 }));
   return el;
 }
 
@@ -93,12 +93,12 @@ function topicsView(): HTMLElement[] {
   const field = h('input', { type: 'search', placeholder: 'Search topics and notes', 'aria-label': 'Search topics and notes', enterkeyhint: 'search', value: kept.query, on: { input: () => { kept.query = field.value; draw(); } } });
   const draw = (): void => {
     const pool = all.filter((t) => t.archived === kept.archived);
-    if (kept.query.trim()) { const found = R.search(pool, kept.query); results.replaceChildren(found.length ? h('div', { class: 'list glass' }, found.map((t) => topicRow(t, true))) : h('p', { class: 'fine' }, `No topic matches “${kept.query.trim()}”.`)); return; }
+    if (kept.query.trim()) { const found = R.search(pool, kept.query); results.replaceChildren(found.length ? h('div', { class: 'list  card' }, found.map((t) => topicRow(t, true))) : h('p', { class: 'fine' }, `No topic matches “${kept.query.trim()}”.`)); return; }
     results.replaceChildren(...R.groupBy(pool, 'subject').map(subjectCard), ...(archived.length ? [h('button', { class: 'text-btn', on: { click: () => { kept.archived = !kept.archived; draw(); } } }, kept.archived ? 'Back to active topics' : `Archived topics (${archived.length})`)] : []));
     if (kept.archived) results.prepend(h('h2', { class: 'rev-title' }, 'Archived'));
   };
   draw();
-  return [h('label', { class: 'search glass' }, icon('search'), field), results];
+  return [h('label', { class: 'search  card' }, icon('search'), field), results];
 }
 function subjectCard(s: R.Group): HTMLElement {
   const chapters = R.groupBy(s.topics, 'chapter'), due = s.topics.filter((t) => R.isDue(t, today())).length, id = `s:${s.key}:${kept.archived}`;
@@ -106,7 +106,7 @@ function subjectCard(s: R.Group): HTMLElement {
   const head = h('button', { class: 'due-head', 'aria-expanded': String(open()), on: { click: () => { if (open()) kept.open.delete(id); else kept.open.add(id); list.hidden = !open(); head.setAttribute('aria-expanded', String(open())); } } },
     h('b', null, s.name), h('span', { class: 'due-where' }, `${plural(chapters.length, 'chapter')}, ${plural(s.topics.length, 'topic')}`), due > 0 && h('span', { class: 'badge side' }, `${due} due`), icon('next'));
   list.hidden = !open();
-  return h('section', { class: 'panel glass due' }, head, list);
+  return h('section', { class: 'panel  card due' }, head, list);
 }
 
 // ---- Calendar ----
@@ -127,8 +127,8 @@ function calendarView(): HTMLElement[] {
       return k ? h('button', { class: `cal-day rev-day${k === kept.day ? ' picked' : ''}${k === now ? ' is-today' : ''}`, disabled: k < now, 'aria-label': `${longDay(k)}: ${n ? `${n} due` : 'nothing due'}`, on: { click: () => { kept.day = k; draw(); } } }, h('span', { class: 'num' }, toDate(k).getDate()), n > 0 && h('i', { class: 'num' }, n)) : h('span');
     }));
     const due = [...(byDay.get(kept.day) ?? [])].sort((p, q) => R.natural(p.subject + p.chapter + p.name, q.subject + q.chapter + q.name));
-    list.replaceChildren(h('h2', { class: 'rev-title' }, kept.day === now ? 'Due today' : longDay(kept.day)), due.length ? h('div', { class: 'list glass' }, due.map((t) => topicRow(t, true))) : h('p', { class: 'fine' }, 'Nothing is due on this day.'));
+    list.replaceChildren(h('h2', { class: 'rev-title' }, kept.day === now ? 'Due today' : longDay(kept.day)), due.length ? h('div', { class: 'list  card' }, due.map((t) => topicRow(t, true))) : h('p', { class: 'fine' }, 'Nothing is due on this day.'));
   }
   draw();
-  return [h('section', { class: 'panel glass cal' }, h('div', { class: 'panel-head' }, name, h('span', { class: 'cal-nav' }, older, newer)), grid), list];
+  return [h('section', { class: 'panel  card cal' }, h('div', { class: 'panel-head' }, name, h('span', { class: 'cal-nav' }, older, newer)), grid), list];
 }

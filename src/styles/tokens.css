@@ -2,56 +2,35 @@
 @font-face { font-family: 'Inter Display'; font-weight: 600; font-display: block; src: url('fonts/inter-display-semibold.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Display'; font-weight: 700; font-display: block; src: url('fonts/inter-display-bold.woff2') format('woff2'); }
 
-/* A photo studio at two times of day. Glass picks its light up from the room. */
+/* Two layers. Content is solid and quiet. Glass is only for controls that float above it. */
 :root {
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --ink: #131418;
-  --ink-2: rgb(19 20 24 / .7);
-  --ink-3: rgb(19 20 24 / .5);
-  --line: rgb(19 20 24 / .1);
-  --room: radial-gradient(130% 80% at 0 0, #f3f4f5 0%, #e3e5e8 34%, #c6cad0 70%, #aab0b8 100%);
-  --glass: linear-gradient(158deg, rgb(255 255 255 / .74), rgb(255 255 255 / .34) 55%, rgb(255 255 255 / .46));
-  --rim: inset 0 1.5px 1px rgb(255 255 255 / .95), inset 0 0 0 1px rgb(255 255 255 / .5), inset 0 -10px 18px -10px rgb(255 255 255 / .9);
-  --drop: 0 20px 32px -18px rgb(38 45 56 / .42), 0 2px 6px rgb(38 45 56 / .06);
-  --sheet: linear-gradient(170deg, #f6f7f8, #d9dce1);
-  --track: linear-gradient(180deg, rgb(70 78 90 / .3), rgb(70 78 90 / .17));
-  --track-edge: inset 0 2px 5px rgb(28 34 44 / .26), inset 0 -1px 1px rgb(255 255 255 / .55), 0 -5px 14px rgb(255 255 255 / .55), 0 1px 0 rgb(255 255 255 / .7);
-  --lens: linear-gradient(150deg, rgb(255 255 255 / .82), rgb(255 255 255 / .3) 46%, rgb(255 255 255 / .55));
-  --lens-rim: inset 0 0 0 1px rgb(255 255 255 / .85), inset 0 2px 3px rgb(255 255 255), inset 0 -4px 9px rgb(255 255 255 / .75), inset 5px 0 9px -5px rgb(255 214 170 / .5), inset -5px 0 9px -5px rgb(150 200 255 / .55);
-  --lens-drop: 0 14px 20px -8px rgb(30 36 46 / .45), 0 3px 6px rgb(30 36 46 / .14);
-  --press-light: rgb(255 255 255 / .98);
-  --cta: #15161a; --cta-ink: #fff; --cta-light: rgb(255 255 255 / .38);
-  --bar: linear-gradient(170deg, rgb(255 255 255 / .84), rgb(222 225 230 / .76)); --haze: 176 182 190;
-  --chart: #2a2d34; --chart-soft: rgb(19 20 24 / .24);
-  --good: #0b7a10; --bad: #c4102a;
+  --ink: #000; --ink-2: rgb(60 60 67 / .78); --ink-3: rgb(60 60 67 / .42); --line: rgb(60 60 67 / .16);
+  --room: #f2f2f7; --card: #fff; --fill: rgb(120 120 128 / .16); --raised: #fff;
+  --accent: #0077ed; --tint: var(--accent); --tint-ink: #fff;
+  --press-light: rgb(120 120 128 / .22);
+  /* Regular glass: clear enough to show colour moving behind it, frosted enough to read. */
+  --glass: rgb(255 255 255 / .62); --glass-thick: rgb(249 249 251 / .84);
+  --shine: inset 0 0 0 .5px rgb(255 255 255 / .7), inset 1px 1.5px 1px -.5px #fff, inset -1px -1.5px 1px -.5px rgb(255 255 255 / .9), inset 0 0 8px rgb(255 255 255 / .35);
+  --float: 0 8px 28px rgb(0 0 0 / .13), 0 1px 4px rgb(0 0 0 / .07);
+  --haze: 242 242 247; --chart: var(--accent); --chart-soft: rgb(120 120 128 / .32);
+  --good: #0a7d2c; --bad: #d70022;
 }
 :root[data-look='dark'] {
-  --ink: #f5f6f8;
-  --ink-2: rgb(245 246 248 / .68);
-  --ink-3: rgb(245 246 248 / .48);
-  --line: rgb(255 255 255 / .1);
-  --room: radial-gradient(130% 80% at 0 0, #474a51 0%, #303238 34%, #1f2125 68%, #151619 100%);
-  --glass: linear-gradient(158deg, rgb(255 255 255 / .2), rgb(255 255 255 / .07) 55%, rgb(255 255 255 / .1));
-  --rim: inset 0 1.5px 1px rgb(255 255 255 / .3), inset 0 0 0 1px rgb(255 255 255 / .08), inset 0 -10px 18px -12px rgb(255 255 255 / .22);
-  --drop: 0 22px 34px -16px rgb(0 0 0 / .6), 0 2px 6px rgb(0 0 0 / .16);
-  --sheet: linear-gradient(170deg, #44474e, #25272c);
-  --track: linear-gradient(180deg, rgb(0 0 0 / .42), rgb(0 0 0 / .26));
-  --track-edge: inset 0 2px 6px rgb(0 0 0 / .5), inset 0 -1px 1px rgb(255 255 255 / .12), 0 -5px 16px rgb(255 255 255 / .05), 0 1px 0 rgb(255 255 255 / .1);
-  --lens: linear-gradient(150deg, rgb(255 255 255 / .34), rgb(255 255 255 / .08) 46%, rgb(255 255 255 / .2));
-  --lens-rim: inset 0 0 0 1px rgb(255 255 255 / .34), inset 0 2px 3px rgb(255 255 255 / .5), inset 0 -4px 9px rgb(255 255 255 / .2), inset 5px 0 9px -5px rgb(255 200 140 / .4), inset -5px 0 9px -5px rgb(140 190 255 / .4);
-  --lens-drop: 0 16px 22px -8px rgb(0 0 0 / .65), 0 3px 6px rgb(0 0 0 / .25);
-  --press-light: rgb(255 255 255 / .6);
-  --cta: #f4f5f7; --cta-ink: #131418; --cta-light: #fff;
-  --bar: linear-gradient(170deg, rgb(86 90 99 / .84), rgb(44 46 52 / .86)); --haze: 21 22 25;
-  --chart: #eceef1; --chart-soft: rgb(255 255 255 / .22);
-  --good: #6cf25c; --bad: #ff8391;
+  --ink: #fff; --ink-2: rgb(235 235 245 / .7); --ink-3: rgb(235 235 245 / .36); --line: rgb(84 84 88 / .6);
+  --room: #000; --card: #1c1c1e; --fill: rgb(120 120 128 / .32); --raised: #636366;
+  --accent: #0a91ff; --press-light: rgb(255 255 255 / .16);
+  --glass: rgb(44 44 48 / .58); --glass-thick: rgb(36 36 39 / .84);
+  --shine: inset 0 0 0 .5px rgb(255 255 255 / .16), inset 1px 1.5px 1px -.5px rgb(255 255 255 / .5), inset -1px -1.5px 1px -.5px rgb(255 255 255 / .28), inset 0 0 8px rgb(255 255 255 / .06);
+  --float: 0 8px 28px rgb(0 0 0 / .5);
+  --haze: 0 0 0; --chart-soft: rgb(120 120 128 / .5); --good: #30d158; --bad: #ff6961;
 }
-
-/* Each operation is a colour of light: its glow, its body, its depth, and ink that reads on it. */
-[data-op='add'] { --op: #ffd61a; --op-lit: #fff188; --op-deep: #ee9d00; --op-ink: #2c2000; --op-mark: #946200; }
-[data-op='sub'] { --op: #37b0ff; --op-lit: #a8e0ff; --op-deep: #0b74de; --op-ink: #001d38; --op-mark: #0a5fb8; }
-[data-op='mul'] { --op: #ff93cd; --op-lit: #ffd6ec; --op-deep: #e2478f; --op-ink: #3a0620; --op-mark: #b81f68; }
-[data-op='div'] { --op: #2defc1; --op-lit: #b0ffe9; --op-deep: #00a98b; --op-ink: #002e27; --op-mark: #00705c; }
-[data-op='mix'] { --op: #e9ebee; --op-lit: #fff; --op-deep: #9aa1ab; --op-ink: #17181c; --op-mark: #3c414a; }
-[data-op='rev'] { --op: #b7a4ff; --op-lit: #e2d9ff; --op-deep: #7a5bea; --op-ink: #1c0f4a; --op-mark: #5a3bc4; }
-:root[data-look='dark'] [data-op] { --op-mark: var(--op); }
+/* Each operation has one colour, kept in the content layer. --op-mark is the shade that reads as text. */
+[data-op='add'] { --op: #f57c00; --op-lit: #ff9f3d; --op-deep: #bf5300; --op-mark: #c25400; }
+[data-op='sub'] { --op: #0a84ff; --op-lit: #4facff; --op-deep: #0060d0; --op-mark: #0068dd; }
+[data-op='mul'] { --op: #fa3563; --op-lit: #ff6c8f; --op-deep: #cc1547; --op-mark: #d8174c; }
+[data-op='div'] { --op: #00a892; --op-lit: #25cdb4; --op-deep: #007565; --op-mark: #007f6e; }
+[data-op='mix'] { --op: #636366; --op-lit: #8e8e93; --op-deep: #3a3a3c; --op-mark: #48484a; }
+[data-op='rev'] { --op: #6155f5; --op-lit: #8b82ff; --op-deep: #4336c9; --op-mark: #5145dd; }
+[data-op] { --op-ink: #fff; }
+:root[data-look='dark'] [data-op] { --op-mark: var(--op-lit); }

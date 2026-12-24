@@ -34,7 +34,7 @@ function offer(text: string): void {
 export function openBackups(): void {
   const list = listBackups();
   openSheet('Automatic backups', (close) => [h('p', { class: 'sheet-text' }, list.length ? 'One copy a day, the last 7 are kept on this phone. For a lost or broken phone, use Share as well.' : 'No copies yet. One is saved every day once you have topics.'),
-    h('div', { class: 'list glass' }, list.map((x) => h('button', { class: 'row', on: { click: () => { close(); setTimeout(() => offer(readBackup(x.name)), 280); } } }, h('b', { class: 'num' }, x.label))))]);
+    h('div', { class: 'list  card' }, list.map((x) => h('button', { class: 'row', on: { click: () => { close(); setTimeout(() => offer(readBackup(x.name)), 280); } } }, h('b', { class: 'num' }, x.label))))]);
 }
 export function openHowItWorks(): void {
   openSheet('How revision works', (close) => [h('div', { class: 'how' },
