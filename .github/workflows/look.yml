@@ -1,6 +1,6 @@
 name: Look on Android
 on: { push: { branches: [look-test] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   look:
     runs-on: ubuntu-latest
@@ -28,5 +28,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
           script: adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node scripts/look/run.mjs
       - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: 'shots-${{ matrix.api }}', path: shots }
+        run: |
+          git config user.name Claude && git config user.email noreply@anthropic.com
+          git checkout -q --orphan look-shots-${{ matrix.api }} && git rm -rqf --cached . && git add -f shots && git commit -qm shots && git push -qf origin look-shots-${{ matrix.api }}

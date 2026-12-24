@@ -19,11 +19,12 @@ for (const look of ['dark', 'light']) {
   await wait(6000);
   console.log(await js(`getComputedStyle(document.querySelector('.lens-tabs>.lens-track')).backdropFilter`));
   await js(`document.querySelector('#screen').scrollTo(0,150)`); await wait(1500); shot(`${look}-rest`);
+  await js(`window.__ev=[];['pointerdown','pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t,e=>__ev.push(t.slice(7)+Math.round(e.clientX)),true))`);
   const k = await js('devicePixelRatio'), t = JSON.parse(await js(`JSON.stringify(document.querySelector('.lens-tabs').getBoundingClientRect())`));
   const X = (i) => Math.round((t.x + 4 + ((t.width - 8) * (i + 0.5)) / 5) * k), Y = Math.round((t.y + 34) * k);
   const m = (a, x) => sh(`adb shell input motionevent ${a} ${Math.round(x)} ${Y}`);
   m('DOWN', X(2)); await wait(300);
-  for (const [name, at] of [['a', 1], ['b', 1.5], ['c', 3], ['d', 4]]) { m('MOVE', X(at) - 6); m('MOVE', X(at)); await wait(2200); shot(`${look}-${name}`); console.log(name, await js(`document.querySelector('.lens-tabs .lens-glass').style.backdropFilter`)); }
+  for (const [name, at] of [['a', 1], ['b', 1.5], ['c', 3], ['d', 4]]) { m('MOVE', X(at) - 6); m('MOVE', X(at)); await wait(2200); shot(`${look}-${name}`); console.log(name, await js(`document.querySelector('.lens-tabs .lens-glass').style.backdropFilter+' up '+document.querySelector('.lens-tabs').style.getPropertyValue('--up')+' '+__ev.splice(0).join(' ')`)); }
   m('MOVE', X(2)); await wait(500); m('UP', X(2)); await wait(1500);
   await js(`document.querySelector('#screen').scrollTo(0,340)`); await wait(1500); shot(`${look}-top`);
   await js(`location.hash='#/settings'`); await wait(3000); await js(`document.querySelector('#screen').scrollTo(0,260)`); await wait(1500); shot(`${look}-settings`);
