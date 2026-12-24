@@ -5,6 +5,8 @@ declare const __SINGLE__: boolean;
 /** Present only inside the Android app. See Main.java. */
 interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean): void; update(address: string): void;
   phoneDark(): boolean;
+  /** Keeps the screen on. */ awake?(on: boolean): void;
+  /** Lets Android ring at this moment (0 for never) in case the app is out of sight by then. */ timer?(at: number): void;
   /** Whether the app icon follows the day, and whether a round is running that must not be interrupted. */ living?(on: boolean, busy: boolean): void;
   /** True when Android draws the tab bar itself. See GlassBar.java. */ glass?(): boolean;
   /** The open tab, or -1 for none. `covered` while a sheet lies over the bar. */ bar(tab: number, dark: boolean, covered: boolean): void;

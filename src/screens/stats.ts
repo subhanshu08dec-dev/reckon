@@ -2,7 +2,7 @@ import { addDays, dayKey, toDate } from '../core/dates.ts';
 import { accuracy, emptyDay, pace, totals, type DayRecord, type SessionRecord } from '../core/progress.ts';
 import { isDue, isLifetime, KIND, revisionStreak, weekly } from '../core/revision.ts';
 import { OPS, OP_INFO } from '../core/types.ts';
-import { openTab, type Screen } from '../router.ts';
+import { openTab, push, type Screen } from '../router.ts';
 import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
 import { h, percent, plural, seconds } from '../ui/dom.ts';
@@ -25,7 +25,7 @@ export function statsScreen(): Screen {
 }
 function revisionStats(): HTMLElement[] {
   const r = store.data.revision, now = dayKey(new Date()), active = r.topics.filter((t) => !t.archived), weeks = weekly(r, now), top = Math.max(5, ...weeks.map((w) => w.count));
-  if (!r.topics.length) return [h('section', { class: 'empty' }, new Bead('asleep', 'rev').el, h('h2', null, 'Nothing to show yet'), h('p', null, 'Add a topic to revise and your progress appears here.'), pressable(h('button', { class: 'cta', on: { click: () => openTab('revise') } }, 'Open Revise')))];
+  if (!r.topics.length) return [h('section', { class: 'empty' }, new Bead('asleep', 'rev').el, h('h2', null, 'Nothing to show yet'), h('p', null, 'Add a topic to revise and your progress appears here.'), pressable(h('button', { class: 'cta', on: { click: () => push({ name: 'revise' }) } }, 'Open Revise')))];
   const cell = (n: number, name: string): HTMLElement => h('div', null, h('b', { class: 'num' }, n), h('span', null, name)), read = h('p', { class: 'chart-read', 'aria-live': 'polite' });
   const bars = weeks.map((w, i) => h('button', { class: `bar${w.count ? '' : ' none'}`, 'aria-label': `Week of ${longDay(w.from)}`, on: { click: () => choose(i), focus: () => choose(i) } }, h('i', { style: { height: `${w.count ? Math.max(4, (w.count / top) * 100) : 0}%` } })));
   const choose = (i: number): void => { bars.forEach((b, j) => b.classList.toggle('on', i === j)); read.replaceChildren(h('b', { class: 'num' }, plural(weeks[i].count, 'revision')), h('span', null, i === weeks.length - 1 ? 'This week' : `Week of ${shortDay.format(toDate(weeks[i].from))}`)); };

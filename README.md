@@ -56,3 +56,7 @@ There are no runtime dependencies. esbuild and TypeScript are used only to build
 - Defaults for new users: `DEFAULTS` in `src/services/store.ts`
 
 The typeface is Inter Display (SIL Open Font License, see `public/fonts/LICENSE-Inter.txt`).
+
+## Sounds
+
+The campfire on the Relax page is the owner's own recording. The other places are mixed by `scripts/art/sounds.py` from recordings that are CC0 or under the [Pixabay Content License](https://pixabay.com/service/license-summary/), collected by [moodist](https://github.com/remvze/moodist). "Calm" is made by the script itself.

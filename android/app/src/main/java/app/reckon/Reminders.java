@@ -40,7 +40,8 @@ import org.json.JSONObject;
  */
 public class Reminders extends BroadcastReceiver {
   static final String DAILY = "app.reckon.DAILY", SNOOZE = "app.reckon.SNOOZE", MAIN = "revision", EACH = "topics", GROUP = "revision";
-  static final int SUMMARY = 1, MAX_EACH = 5, JOB = 7, KEEP = 7;
+  static final String TIMER = "app.reckon.TIMER";
+  static final int TIMER_NOTE = 9, SUMMARY = 1, MAX_EACH = 5, JOB = 7, KEEP = 7;
   private static final Object LOCK = new Object();
 
   static SharedPreferences prefs(Context c) { return c.getSharedPreferences("revision", Context.MODE_PRIVATE); }
@@ -50,6 +51,7 @@ public class Reminders extends BroadcastReceiver {
     String action = in.getAction();
     if (DAILY.equals(action)) post(c, false);
     else if (SNOOZE.equals(action)) snooze(c, in.getIntExtra("id", -1));
+    if (TIMER.equals(action)) { timeUp(c); return; }
     Living.refresh(c);
     if (Living.CHANGE.equals(action)) return;
     arm(c); // after a restart, an update, a new time or time zone, and for tomorrow
@@ -95,6 +97,26 @@ public class Reminders extends BroadcastReceiver {
     long ms = at.toInstant().toEpochMilli();
     try { if (exact(c)) { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, ring); return; } } catch (SecurityException e) { /* the permission was just taken away */ }
     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ms, ring);
+  }
+  /** The end of a break. Inside the app the page rings by itself, this one is for when it is out of sight. */
+  static void timer(Context c, long at) {
+    AlarmManager am = c.getSystemService(AlarmManager.class);
+    PendingIntent ring = PendingIntent.getBroadcast(c, 2, new Intent(c, Reminders.class).setAction(TIMER), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    am.cancel(ring);
+    if (at <= 0) { c.getSystemService(NotificationManager.class).cancel(TIMER_NOTE); return; }
+    try { if (exact(c)) { am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring); return; } } catch (SecurityException e) { /* the permission was just taken away */ }
+    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring);
+  }
+  static void timeUp(Context c) {
+    if (Living.visible || !allowed(c)) return;
+    NotificationManager nm = c.getSystemService(NotificationManager.class);
+    NotificationChannel ch = new NotificationChannel("timer", "Relax timer", NotificationManager.IMPORTANCE_HIGH);
+    ch.enableVibration(true); ch.setVibrationPattern(new long[] { 0, 400, 200, 400, 200, 700 });
+    ch.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM), new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
+    nm.createNotificationChannel(ch);
+    PendingIntent show = PendingIntent.getActivity(c, 3, new Intent(c, Main.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    nm.notify(TIMER_NOTE, new Notification.Builder(c, "timer").setSmallIcon(R.drawable.note).setColor(0xFF7A5BEA).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM)
+      .setContentTitle("Time\u2019s up").setContentText("Your break is over. Welcome back.").setContentIntent(show).setTimeoutAfter(10 * 60_000L).build());
   }
   static void job(Context c) {
     JobScheduler js = c.getSystemService(JobScheduler.class);

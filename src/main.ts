@@ -5,6 +5,8 @@ import { recordRound, summarise } from './core/progress.ts';
 import type { Answered } from './core/types.ts';
 import { openTab, refresh, start, TABS, type Route, type Screen, type Tab } from './router.ts';
 import { celebrateScreen } from './screens/celebrate.ts';
+import { exploreScreen } from './screens/explore.ts';
+import { relaxScreen } from './screens/relax.ts';
 import { reviseScreen } from './screens/revise.ts';
 import { editScreen, topicScreen } from './screens/topic.ts';
 import { startRevision, takeSnoozes, today } from './services/revision.ts';
@@ -31,7 +33,9 @@ function build(route: Route): Screen {
     case 'practice': return practiceScreen();
     case 'results': return resultsScreen();
     case 'celebrate': return celebrateScreen();
+    case 'explore': return exploreScreen();
     case 'revise': return reviseScreen();
+    case 'relax': return relaxScreen(route.scene);
     case 'topic': return topicScreen(route.id);
     case 'edit': return editScreen(route.id);
     case 'streak': return streakScreen();
@@ -41,8 +45,8 @@ function build(route: Route): Screen {
 }
 
 // ---- Tab bar ----
-const NAMES: Record<Tab, string> = { home: 'Home', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
-const TAB_ICONS = { home: 'tabHome', revise: 'tabRevise', streak: 'tabStreak', stats: 'tabStats', settings: 'tabSettings' } as const;
+const NAMES: Record<Tab, string> = { home: 'Home', explore: 'Explore', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
+const TAB_ICONS = { home: 'tabHome', explore: 'tabExplore', streak: 'tabStreak', stats: 'tabStats', settings: 'tabSettings' } as const;
 const tabs = lens({
   kind: 'tabs', label: 'Main', index: 0, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
   items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(TAB_ICONS[t]), h('span', null, NAMES[t]))),
@@ -72,10 +76,11 @@ covers.changed = tellBar;
 window.__tab = (i) => { if (i !== tabAt) feedback.tap(); openTab(TABS[i]); };
 window.__tick = () => feedback.tick();
 function onRoute(route: Route): void {
-  const at = TABS.indexOf(route.name as Tab);
+  // Revise lives inside Explore.
+  const at = TABS.indexOf(route.name === 'revise' ? 'explore' : (route.name as Tab));
   bar.toggleAttribute('inert', at < 0);
   tabAt = at;
-  running = route.name === 'practice';
+  running = route.name === 'practice' || route.name === 'relax';
   tellIcon();
   document.documentElement.classList.toggle('no-tabs', at < 0);
   if (at >= 0 && tabs.index !== at) tabs.set(at);
@@ -88,7 +93,7 @@ function paintTheme(): void {
   const root = document.documentElement, dark = store.data.settings.theme === 'dark';
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
-  window.Shell?.look(dark || scene === 'celebrate');
+  window.Shell?.look(dark || scene === 'celebrate' || scene === 'relax');
   tellBar();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#000000' : '#F2F2F7');
 }
@@ -125,7 +130,7 @@ document.addEventListener('visibilitychange', () => {
   followPhone();
   const art = occasion(new Date()).art, changed = takeSnoozes() || seenDay !== today() || seenArt !== art, scene = document.documentElement.dataset.screen ?? '';
   seenDay = today(); seenArt = art;
-  if (changed && ['home', 'revise', 'streak', 'topic', 'stats'].includes(scene)) refresh();
+  if (changed && ['home', 'explore', 'revise', 'streak', 'topic', 'stats'].includes(scene)) refresh();
 });
 if (!store.canSave) toast('This browser is blocking storage, so progress won’t be saved.', undefined, 9000);
 

@@ -161,7 +161,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   /** Everything below is in dp. */
   private static final float TALL = 68, FULL_W = 87, FULL_H = 85, REST_H = 60, ZOOM = 1.16f, PAD = 4, LOUPE_W = 132, LOUPE_H = 112;
   private static final int COUNT = 5;
-  private static final String[] NAMES = { "Home", "Revise", "Streak", "Stats", "Settings" };
+  private static final String[] NAMES = { "Home", "Explore", "Streak", "Stats", "Settings" };
   private static final long[] LASTS = { 520, 600, 620, 600, 640 };
 
   /** Holds the page and the bar, and draws the glass strips right after the page. */
@@ -233,7 +233,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   private int stripTop;
   private final Spring x = new Spring(0, 620, 40), lift = new Spring(0, 520, 27), shown = new Spring(0, 420, 36), dark = new Spring(0, 260, 32), under = new Spring(0, 700, 53);
   private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), words = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
-  private final Path roof = new Path(), chimney = TabShapes.read(TabShapes.CHIMNEY), house = TabShapes.read(TabShapes.HOUSE), flame = TabShapes.read(TabShapes.FLAME), gear = TabShapes.read(TabShapes.GEAR), card = new Path(), hole = new Path();
+  private final Path roof = new Path(), chimney = TabShapes.read(TabShapes.CHIMNEY), house = TabShapes.read(TabShapes.HOUSE), flame = TabShapes.read(TabShapes.FLAME), gear = TabShapes.read(TabShapes.GEAR), hole = new Path();
   private final Typeface medium, semibold;
   private final PathInterpolator ease = new PathInterpolator(0.3f, 0, 0.2f, 1);
   private final View loupe;
@@ -252,13 +252,6 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     words.setTextSize(11); words.setTextAlign(Paint.Align.CENTER); words.setLetterSpacing(0.012f);
     line.setStyle(Paint.Style.STROKE); line.setStrokeWidth(2.3f); line.setStrokeCap(Paint.Cap.ROUND); line.setStrokeJoin(Paint.Join.ROUND);
     roof.moveTo(2.3f, 11.7f); roof.lineTo(12, 3.2f); roof.lineTo(21.7f, 11.7f);
-    card.addRoundRect(3.9f, 7.5f, 20.1f, 22.3f, 3.4f, 3.4f, Path.Direction.CW);
-    Path tick = new Path(), cut = new Path();
-    tick.moveTo(8.3f, 15.3f); tick.lineTo(11, 18); tick.lineTo(15.9f, 12.2f);
-    Paint pen = new Paint(line);
-    pen.setStrokeWidth(2);
-    pen.getFillPath(tick, cut);
-    card.op(cut, Path.Op.DIFFERENCE);
     setWillNotDraw(false);
     setClipChildren(false);
     setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS); // Screen readers use the tabs in the page.
@@ -452,16 +445,12 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
         c.save(); c.scale(1, key(p, 0, 1, 0.3f, 0.86f, 0.7f, 1.05f, 1, 1), 12, 21.7f); c.drawPath(house, fill); c.restore();
         c.translate(0, key(p, 0, 0, 0.35f, -3, 0.7f, 0.7f, 1, 0));
         c.drawPath(roof, line); c.drawPath(chimney, fill); break;
-      case 1: { // The cards rise out of the stack one by one.
-        c.drawPath(card, fill);
-        for (int n = 0; n < 2; n++) {
-          float t = playing == 1 ? ease.getInterpolation(clamp((now - playedAt) / 1e6 / (n == 0 ? 380 : 420) - (n == 0 ? 0.24 : 0.43))) : 1;
-          fill.setAlpha(Math.round(255 * Math.min(1, t / 0.4f)));
-          float y = (n == 0 ? 4.5f : 1.5f) + key(t, 0, n == 0 ? 4 : 7, 0.65f, -1.1f, 1, 0);
-          c.drawRoundRect(n == 0 ? 6 : 8, y, n == 0 ? 18 : 16, y + 1.7f, 0.85f, 0.85f, fill);
+      case 1: // The tiles pop in one after another.
+        for (int n = 0; n < 4; n++) {
+          float t = playing == 1 ? ease.getInterpolation(clamp((now - playedAt) / 1e6 / 360 - n * 0.2)) : 1, z = 4.4f * key(t, 0, 0.3f, 0.6f, 1.12f, 1, 1), px = n % 2 == 0 ? 6.8f : 17.2f, py = n < 2 ? 6.8f : 17.2f;
+          c.drawRoundRect(px - z, py - z, px + z, py + z, z * 0.59f, z * 0.59f, fill);
         }
         break;
-      }
       case 2: // The flame flares up.
         c.scale(key(p, 0, 1, 0.22f, 1.1f, 0.5f, 0.92f, 0.76f, 1.04f, 1, 1), key(p, 0, 1, 0.22f, 0.86f, 0.5f, 1.18f, 0.76f, 0.97f, 1, 1), 12, 21);
         c.drawPath(flame, fill); break;

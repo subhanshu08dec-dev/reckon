@@ -1,9 +1,10 @@
 import { isOp } from './app.ts';
 import type { Op } from './core/types.ts';
+import { isScene, type SceneId } from './core/scenes.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
 
-export type Tab = 'home' | 'revise' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
   /** Runs once the screen is on the page. */ enter?: () => void;
@@ -13,7 +14,7 @@ export interface Screen {
 type Move = 'push' | 'pop' | 'tab' | 'fade';
 interface Entry { route: Route; depth: number }
 
-export const TABS: Tab[] = ['home', 'revise', 'streak', 'stats', 'settings'];
+export const TABS: Tab[] = ['home', 'explore', 'streak', 'stats', 'settings'];
 const host = document.getElementById('screen')!;
 const root = document.documentElement;
 let build: (route: Route) => Screen;
@@ -38,12 +39,14 @@ function stepped(): void {
   if (tab) openTab(tab);
 }
 
-const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : `#/${r.name}`);
+const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
 function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
   if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
+  if (name === 'revise') return { name };
+  if (name === 'relax') return { name, scene: isScene(op) ? op : undefined };
   return { name: TABS.includes(name as Tab) ? (name as Tab) : 'home' };
 }
 function save(how: 'pushState' | 'replaceState'): void { try { history[how](entry, '', __SINGLE__ ? undefined : hash(entry.route)); } catch { locked = true; } }
@@ -110,6 +113,8 @@ export function openTab(name: Tab): void {
   if (entry.route.name === name) { host.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   root.dataset.dir = TABS.indexOf(name) > TABS.indexOf(entry.route.name as Tab) ? 'right' : 'left';
   if (name === 'home') { entry.depth > 0 && !locked ? step(-entry.depth) : replace({ name }, 'tab'); return; }
+  // From a page inside a tab, first go back to the level of the tabs. The back button then leads Home.
+  if (entry.depth > 1 && !locked) { step(1 - entry.depth); next = name; return; }
   const first = entry.depth === 0;
   entry = { route: { name }, depth: Math.max(1, entry.depth) };
   save(first ? 'pushState' : 'replaceState');
@@ -132,6 +137,12 @@ export function start(makeScreen: typeof build, changed: typeof onChange): void 
     const opened = e.state === null, to: Entry = opened ? { route: fromHash(), depth: entry.depth + 1 } : (e.state as Entry);
     const blocker = blockers.at(-1);
     if (blocker || screen?.back?.()) { save('pushState'); blocker?.(); if (stepping) stepped(); return; }
+    if (stepping && next && next !== 'home' && !opened && to.depth > 0) {
+      entry = { route: { name: next }, depth: to.depth };
+      next = null;
+      save('replaceState'); show('tab'); stepped();
+      return;
+    }
     const from = entry.route.name;
     entry = to.route.name === 'practice' || to.route.name === 'results' || to.route.name === 'celebrate' ? { route: { name: 'home' }, depth: to.depth } : to;
     if (opened) save('replaceState');

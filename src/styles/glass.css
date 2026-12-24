@@ -67,6 +67,7 @@ html[data-nav] .tabbar { view-transition-name: tabbar; }
 .tab { display: grid; justify-items: center; gap: 4px; font-size: 11px; line-height: 13px; font-weight: 500; letter-spacing: .012em; color: var(--tab); }
 .tab .icon { width: 28px; height: 28px; overflow: visible; }
 .tab [data-part] { transform-box: fill-box; transform-origin: 50% 100%; }
+.lens-item:nth-child(2) .tab [data-part] { transform-origin: 50% 50%; }
 /* The tab you are on keeps its colour until another one is chosen. */
 .lens-tabs [aria-current] .tab, .lens-seen .tab { color: var(--accent); font-weight: 600; }
 

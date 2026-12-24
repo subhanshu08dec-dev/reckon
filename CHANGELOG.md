@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.8.0
+
+- New Explore tab: Revise now lives here, together with everything else besides practice.
+- New: Relax. Campfire, sea, rain, nature, night and calm, each with its own soft sound and moving scene.
+- Set 20, 30 or 40 minutes or your own time. The screen stays on, and soft bells with vibration tell you when it is over.
+
 ## 1.7.0
 
 - A living app icon: it changes for morning, afternoon and night, and dresses up for Indian festivals.

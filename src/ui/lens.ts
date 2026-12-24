@@ -189,9 +189,9 @@ function play(cell: HTMLElement, i: number): void {
     case 0: // The roof lifts and lands.
       go(part(0), [{ transform: 'none' }, { transform: 'translateY(-3px)', offset: 0.35 }, { transform: 'translateY(.7px)', offset: 0.7 }, { transform: 'none' }], 520);
       go(part(1), [{ transform: 'none' }, { transform: 'scaleY(.86)', offset: 0.3 }, { transform: 'scaleY(1.05)', offset: 0.7 }, { transform: 'none' }], 520); break;
-    case 1: // The cards rise out of the stack one by one.
-      go(part(1), [{ transform: 'translateY(4px)', opacity: 0 }, { transform: 'translateY(-1px)', opacity: 1, offset: 0.65 }, { transform: 'none' }], 380, 90);
-      go(part(0), [{ transform: 'translateY(7px)', opacity: 0 }, { transform: 'translateY(-1.3px)', opacity: 1, offset: 0.65 }, { transform: 'none' }], 420, 180); break;
+    case 1: // The tiles pop in one after another.
+      for (let n = 0; n < 4; n++) go(part(n), [{ transform: 'scale(.3)' }, { transform: 'scale(1.12)', offset: 0.6 }, { transform: 'none' }], 360, n * 72);
+      break;
     case 2: // The flame flares up.
       go(icon, [{ transform: 'none' }, { transform: 'scale(1.1, .86)', offset: 0.22 }, { transform: 'scale(.92, 1.18)', offset: 0.5 }, { transform: 'scale(1.04, .97)', offset: 0.76 }, { transform: 'none' }], 620); break;
     case 3: // The bars grow in turn.

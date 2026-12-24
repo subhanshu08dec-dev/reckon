@@ -137,7 +137,7 @@ public class Main extends Activity {
   }
   void back() { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onStart() { super.onStart(); Living.visible = true; }
+  @Override protected void onStart() { super.onStart(); Living.visible = true; getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
   @Override protected void onStop() { super.onStop(); Living.visible = false; if (!isChangingConfigurations()) Living.refresh(this); }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
   @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
@@ -169,7 +169,7 @@ public class Main extends Activity {
       Uri u = r.getUrl();
       if (!HOST.equals(u.getHost())) return null;
       String p = u.getPath() == null || "/".equals(u.getPath()) ? "/index.html" : u.getPath();
-      try { return new WebResourceResponse(type(p), p.endsWith(".woff2") || p.endsWith(".png") || p.endsWith(".webp") ? null : "utf-8", getAssets().open("www" + p)); }
+      try { return new WebResourceResponse(type(p), p.endsWith(".woff2") || p.endsWith(".png") || p.endsWith(".webp") || p.endsWith(".mp3") ? null : "utf-8", getAssets().open("www" + p)); }
       catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), null); }
     }
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
@@ -182,7 +182,7 @@ public class Main extends Activity {
   }
   static String type(String p) {
     return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2"
-      : p.endsWith(".png") ? "image/png" : p.endsWith(".webp") ? "image/webp" : p.endsWith(".json") ? "application/json" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
+      : p.endsWith(".png") ? "image/png" : p.endsWith(".webp") ? "image/webp" : p.endsWith(".mp3") ? "audio/mpeg" : p.endsWith(".json") ? "application/json" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
   }
 
   /* ---- Updates from this project's GitHub releases ---- */
@@ -242,6 +242,8 @@ public class Main extends Activity {
     @JavascriptInterface public boolean glass() { return bar != null; }
     @JavascriptInterface public void bar(int tab, boolean dark, boolean covered) { runOnUiThread(() -> { if (bar != null) bar.state(tab, dark, covered); }); }
     @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
+    @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
+    @JavascriptInterface public void timer(double at) { Reminders.timer(Main.this, (long) at); }
     /** Whether the app icon may change with the day, and whether a round is running. */
     @JavascriptInterface public void living(boolean on, boolean busy) { Living.set(Main.this, on); Living.busy = busy; }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }
