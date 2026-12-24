@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { height: 100%; background: #f2f2f7; color-scheme: light; -webkit-text-size-adjust: 100%; }
 html[data-look='dark'] { background: #000; color-scheme: dark; }
-body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 500 16px/1.4 'Inter Display', Inter, system-ui, sans-serif; letter-spacing: .002em; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 400 16px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.012em; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .room { position: fixed; inset: 0; background: var(--room); }
 #screen { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; view-transition-name: screen; }
 #screen::-webkit-scrollbar { display: none; }
@@ -9,6 +9,7 @@ button { font: inherit; letter-spacing: inherit; color: inherit; background: non
 button:disabled { cursor: default; }
 i { font-style: normal; }
 b { font-weight: 600; }
+h1, h2, h3, .roll, .q, .score-line, .facts dd, .streak-number, .total-row b, .pair b, .rev-facts b { font-family: 'Inter Display', Inter, sans-serif; }
 h1, h2, h3 { font-weight: 700; letter-spacing: -.022em; line-height: 1.1; }
 p, h1, h2, h3 { text-wrap: balance; }
 :focus { outline: none; }
@@ -40,16 +41,15 @@ html[data-nav='push']::view-transition-old(screen) { animation: leave-back 260ms
 html[data-nav='push']::view-transition-new(screen) { animation: arrive-front 460ms cubic-bezier(.2, 1, .3, 1) both; }
 html[data-nav='pop']::view-transition-old(screen) { animation: leave-front 240ms cubic-bezier(.4, 0, .8, .5) both; }
 html[data-nav='pop']::view-transition-new(screen) { animation: arrive-back 420ms cubic-bezier(.2, 1, .3, 1) both; }
-html[data-nav='tab']::view-transition-old(screen) { animation: slide-out 190ms ease-in both; }
-html[data-nav='tab']::view-transition-new(screen) { animation: slide-in 400ms cubic-bezier(.2, 1, .3, 1) both; }
-html[data-dir='right'] { --go: 1; }
-html[data-dir='left'] { --go: -1; }
+html[data-nav='tab']::view-transition-old(screen) { animation: fade-out 150ms linear both; }
+html[data-nav='tab']::view-transition-new(screen) { animation: fade-in 190ms linear both; }
 @keyframes leave-back { to { opacity: 0; transform: scale(.94); } }
 @keyframes arrive-front { from { opacity: 0; transform: translateY(44px) scale(.97); } }
 @keyframes leave-front { to { opacity: 0; transform: translateY(50px) scale(.97); } }
 @keyframes arrive-back { from { opacity: 0; transform: scale(.94); } }
-@keyframes slide-out { to { opacity: 0; transform: translateX(calc(var(--go, 1) * -26px)); } }
-@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--go, 1) * 44px)); } }
+/* Tabs cross-fade in place. Only going deeper or back moves the page. */
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 /* A card grows into the coloured top of its set-up screen. */
 ::view-transition-group(hero) { border-radius: 26px; overflow: clip; animation-duration: 520ms; z-index: 1; }
 ::view-transition-old(hero), ::view-transition-new(hero) { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }

@@ -35,7 +35,7 @@ const page = (head, app) => readFileSync('index.html', 'utf8').replace('<!--head
 const links = (css) => `<link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  ${['bold', 'semibold', 'medium'].map((w) => `<link rel="preload" href="fonts/inter-display-${w}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n  ')}
+  ${['inter-regular', 'inter-medium', 'inter-semibold', 'inter-display-bold'].map((w) => `<link rel="preload" href="fonts/${w}.woff2" as="font" type="font/woff2" crossorigin>`).join('\n  ')}
   <link rel="stylesheet" href="${css}">`;
 
 if (single) {

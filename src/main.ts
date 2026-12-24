@@ -18,7 +18,7 @@ import { feedback } from './services/feedback.ts';
 import { keepData, store } from './services/store.ts';
 import { onUpdateState, startUpdates } from './services/updates.ts';
 import { h } from './ui/dom.ts';
-import { bendEdges } from './ui/glass.ts';
+import { bendBar } from './ui/glass.ts';
 import { icon } from './ui/icons.ts';
 import { lens } from './ui/lens.ts';
 import { toast } from './ui/sheet.ts';
@@ -41,13 +41,14 @@ function build(route: Route): Screen {
 
 // ---- Tab bar ----
 const NAMES: Record<Tab, string> = { home: 'Practise', revise: 'Revise', streak: 'Streak', stats: 'Stats', settings: 'Settings' };
+const TAB_ICONS = { home: 'tabHome', revise: 'tabRevise', streak: 'tabStreak', stats: 'tabStats', settings: 'tabSettings' } as const;
 const tabs = lens({
-  kind: 'tabs', label: 'Main', index: 0, magnify: 1.12, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
-  items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(t === 'home' ? 'practise' : t), h('span', null, NAMES[t]))),
+  kind: 'tabs', label: 'Main', index: 0, names: TABS.map((t) => NAMES[t]), onChange: (i) => openTab(TABS[i]),
+  items: TABS.map((t) => () => h('span', { class: 'tab' }, icon(TAB_ICONS[t]), h('span', null, NAMES[t]))),
 });
 const bar = h('div', { class: 'tabbar' }, tabs.el);
 document.body.append(h('i', { class: 'edge edge-top' }), h('i', { class: 'edge edge-bottom' }), bar);
-bendEdges(tabs.el.querySelector<HTMLElement>('.lens-track')!, 9, 26);
+bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 3);
 function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name as Tab);
   bar.toggleAttribute('inert', at < 0);
@@ -86,6 +87,8 @@ if (live?.answers.length) {
 addEventListener('pointerdown', () => { feedback.unlock(); keepData(); }, { once: true });
 followPhone();
 startRevision();
+// Follow the phone's dark mode once by default. The switch in Settings still decides after that.
+if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.settings, lookSet: true, autoTheme: true } });
 start(build, onRoute);
 // Coming back to the app: a new day may have begun, or a reminder was snoozed.
 let seenDay = today();

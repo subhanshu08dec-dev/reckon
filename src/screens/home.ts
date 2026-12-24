@@ -27,7 +27,7 @@ export function homeScreen(): Screen {
   const bead = new Bead(celebrate ? 'calm' : mood), count = new Roll(from, 'num');
   const card = h('section', { class: 'today', 'aria-label': `Today: ${asked} of ${goal} questions` });
   const tube = new Tube({ value: Math.min(1, from / goal), glow: card });
-  const wake = h('button', { class: 'today-bead', 'aria-label': 'Wake the bead', on: { click: () => { feedback.collect(3); bead.mood('happy'); bead.hop(30); setTimeout(() => bead.mood(mood === 'asleep' ? 'calm' : mood), 1600); } } }, bead.el);
+  const wake = h('button', { class: 'today-bead', 'aria-label': 'Wake it up', on: { click: () => { feedback.collect(3); bead.mood('happy'); bead.hop(30); setTimeout(() => bead.mood(mood === 'asleep' ? 'calm' : mood), 1600); } } }, bead.el);
   card.append(h('div', { class: 'today-glow' }), h('div', { class: 'today-body' },
     h('div', { class: 'today-head' }, h('div', null, h('h2', null, 'Today'), h('p', { class: 'today-count' }, count.el, ` of ${plural(goal, 'question')}`)), wake),
     h('div', { class: 'today-scale', 'aria-hidden': 'true' }, h('span', null, 0), h('span', null, goal / 2), h('span', null, goal)), tube.el));

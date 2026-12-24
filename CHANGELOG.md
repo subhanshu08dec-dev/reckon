@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.3.0
+
+- Switches, pickers and the tab bar rebuilt to move and bend light like iOS.
+- New app icon.
+- Follows your phone's dark mode, with solid tab icons and lighter text.
+
 ## 1.2.0
 
 - New look based on Apple's Liquid Glass rules: calm solid cards, with glass only on the controls that float above them.

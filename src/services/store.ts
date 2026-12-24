@@ -10,7 +10,7 @@ export interface Settings {
   randomRound: boolean; track: boolean;
   lengthMode: 'questions' | 'time'; questions: number; minutes: number;
   goal: number;
-  /** Follow the phone's dark mode instead of the switch. */ autoTheme: boolean;
+  /** Follow the phone's dark mode instead of the switch. */ autoTheme: boolean; lookSet: boolean;
   remind: boolean; remindAt: string; remindEach: boolean;
 }
 export interface AppData {
@@ -32,7 +32,7 @@ export const DEFAULTS: AppData = {
   settings: {
     theme: 'light', sound: true, haptics: true, autoUpdate: true, difficulty: 'normal', negatives: false, decimals: false,
     randomRound: true, track: true, lengthMode: 'questions', questions: 20, minutes: 2, goal: 40,
-    autoTheme: false, remind: true, remindAt: '19:00', remindEach: false,
+    autoTheme: false, lookSet: false, remind: true, remindAt: '19:00', remindEach: false,
   },
   configs: { add: { a: 2, b: 1 }, sub: { a: 2, b: 1 }, mul: { a: 1, b: 1 }, div: { a: 2, b: 1 } },
   progress: emptyProgress(),

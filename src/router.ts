@@ -77,7 +77,7 @@ export function openTab(name: Tab): void {
   root.dataset.dir = TABS.indexOf(name) > TABS.indexOf(entry.route.name as Tab) ? 'right' : 'left';
   if (name === 'home') { entry.depth > 0 && !locked ? history.go(-entry.depth) : replace({ name }, 'tab'); return; }
   const first = entry.depth === 0;
-  entry = { route: { name }, depth: 1 };
+  entry = { route: { name }, depth: Math.max(1, entry.depth) };
   save(first ? 'pushState' : 'replaceState');
   show('tab');
 }
