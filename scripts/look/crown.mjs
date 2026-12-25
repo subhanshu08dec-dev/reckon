@@ -1,0 +1,32 @@
+// The glass at the top: every kind of page, held, scrolled, and filmed from one page to the next. Then a file with moved pages.
+import { execSync, execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8, timeout: 60000 }).trim(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync('shots', { recursive: true });
+const shot = (n) => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
+sh('adb shell settings put global hide_error_dialogs 1'); sh('adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true'); sh('adb logcat -c'); sh('adb shell am start -W -n app.reckon/.Main'); await wait(9000);
+sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${sh('adb shell pidof app.reckon').split(' ')[0]}`);
+const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((p) => p.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
+let n = 0; const waiting = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d.result); };
+const js = (expression) => new Promise((r) => { const id = ++n; waiting.set(id, (x) => r(x?.result?.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+await js(`(()=>{const x=${readFileSync('scripts/look/state.json', 'utf8')};Object.assign(x.settings,{theme:'light',autoTheme:false,lookSet:true});localStorage['reckon.data']=JSON.stringify(x);location.hash='#/';location.reload()})()`); await wait(6000);
+const k = await js('devicePixelRatio'), rect = async (sel) => JSON.parse(await js(`JSON.stringify(document.querySelector('${sel}').getBoundingClientRect())`));
+const tap = (x, y) => sh(`adb shell input tap ${Math.round(x * k)} ${Math.round(y * k)}`), scene = () => js('document.documentElement.dataset.screen');
+const t = await rect('.lens-tabs'), tab = (i) => tap(t.x + 4 + ((t.width - 8) * (i + 0.5)) / 5, t.y + 34);
+const film = async (name, act) => { const rec = spawn('adb', ['shell', 'screenrecord', '--time-limit', '11', '--bit-rate', '16000000', `/sdcard/${name}.mp4`]); await wait(1200); await act(); await Promise.race([new Promise((r) => rec.on('close', r)), wait(25000)]); await wait(500); try { sh(`adb pull /sdcard/${name}.mp4 shots/${name}.mp4`); } catch { console.log('LOG no film'); } };
+const open = async (hash, name, scroll) => { await js(`location.hash='${hash}'`); await wait(5000); if (scroll) { await js(`document.querySelector('#screen').scrollTo(0,${scroll})`); await wait(900); } if (name) shot(name); };
+const hold = async (sel, name) => { const r = await rect(sel), x = Math.round((r.x + r.width / 2) * k), y = Math.round((r.y + r.height / 2) * k); const p = spawn('adb', ['shell', 'input', 'swipe', x, y, x + 1, y, '2600']); await wait(1300); shot(name); await new Promise((d) => p.on('close', d)); };
+await wait(1500); shot('c-home');
+await open('#/explore', 'c-explore', 150); await open('#/settings', 'c-settings'); await open('#/settings/focus', 'c-focus-set', 110); await open('#/setup/sub', 'c-setup');
+await open('#/revise', 'c-revise', 60); await open('#/focus', 'c-focus'); await open('#/relax', 'c-relax'); await open('#/pdf', 'c-desk');
+await js(`location.hash='#/settings/practice'`); await wait(2500); await js(`document.querySelector('#screen').scrollTo(0,170)`); await wait(800); await hold('.nav-pad', 'c-held');
+await wait(1500); console.log('LOG CROWN back leads to', await js('location.hash'));
+await js(`location.hash='#/'`); await wait(2500);
+await film('crown', async () => { const o = await rect('.ops > *'); tap(o.x + 40, o.y + 40); await wait(3000); const b = await rect('.nav-pad'); tap(b.x + 23, b.y + 23); await wait(3000); tab(4); await wait(1800); sh(`adb shell input swipe ${200 * k} ${600 * k} ${200 * k} ${250 * k} 400`); await wait(1500); });
+await js(`document.documentElement.dataset.x=1;(()=>{const d=JSON.parse(localStorage['reckon.data']);d.settings.theme='dark';d.settings.autoTheme=false;localStorage['reckon.data']=JSON.stringify(d);location.reload()})()`); await wait(6000);
+await open('#/', 'c-home-dark'); await open('#/settings/practice', 'c-practice-dark', 150);
+// Pages in another order, one of them turned, one left out, a blank one between.
+sh('adb push scripts/look/sample.pdf /data/local/tmp/s.pdf && adb shell chmod 644 /data/local/tmp/s.pdf && adb shell run-as app.reckon mkdir -p files/pdf/order1 && adb shell run-as app.reckon cp /data/local/tmp/s.pdf files/pdf/order1/source.pdf');
+console.log('LOG CROWN', await js(`new Promise((ok)=>{const old=window.__pdf;window.__pdf=(w,...a)=>{if(w==='saved'||w==='error'){window.__pdf=old;ok(w+' '+a.join(' '))}};const p=(src)=>({src,w:595,h:842,items:[]});Shell.pdfExport('order1',JSON.stringify({name:'order',pages:[2,0,-1,5,1,3,4,6,7,11,9].map(p)}),false)})`));
+sh('adb pull /sdcard/Download shots/down || true');
+console.log('LOG CROWN errors', sh("adb logcat -d | grep -E 'FATAL EXCEPTION|W Reckon|SkSL|at app.reckon|Caused by' | head -20 || true") || 'none'); ws.close(); process.exit(0);

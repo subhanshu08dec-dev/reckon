@@ -1,4 +1,4 @@
-import { back, push, type Screen } from '../router.ts';
+import { push, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { canPdf, deleteDoc, docs, imageUrl, importPdf, onPdf, pageUrl, pickImage, savePicture, viewSaved, type Head } from '../services/pdf.ts';
 import { Bead } from '../ui/bead.ts';
@@ -52,6 +52,7 @@ export function pdfScreen(): Screen {
   return {
     enter: () => { animate(open, [{ transform: 'translateY(90px)' }, { transform: 'none' }], { ease: EASE.pop, fill: 'none' }); },
     leave: unhear,
-    el: h('main', { class: 'page desk-page' }, h('header', { class: 'top' }, h('button', { class: 'bare', 'aria-label': 'Back', on: { click: () => { feedback.tap(); back(); } } }, icon('back')), h('h1', null, 'PDF editor')), list, canPdf && h('div', { class: 'desk-dock' }, h('div', { class: 'desk-acts' }, open, small, cut))),
+    nav: { back: true, title: 'PDF editor' },
+    el: h('main', { class: 'page desk-page' }, h('header', { class: 'top deep' }, h('h1', null, 'PDF editor')), list, canPdf && h('div', { class: 'desk-dock' }, h('div', { class: 'desk-acts' }, open, small, cut))),
   };
 }

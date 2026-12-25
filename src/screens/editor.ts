@@ -2,12 +2,14 @@ import * as P from '../core/pdf.ts';
 import { back, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { closeDoc, cuts, dropCut, exportDoc, imageUrl, useCut, keepDoc, onPdf, openDoc, pageUrl, pickImage, setOpen, viewSaved, wordsOf } from '../services/pdf.ts';
+import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
 import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, clamp, EASE, frames } from '../ui/motion.ts';
 import { dress, exportJob, FONTS, fontCss, makeItem, place, sizeOf, widest } from '../ui/paper.ts';
 import { openSheet, toast, type Sheet } from '../ui/sheet.ts';
+import { sortable } from '../ui/sort.ts';
 import { openCutter } from './cutter.ts';
 import { squeezeSheet } from './squeeze.ts';
 
@@ -423,7 +425,7 @@ export function editorScreen(id: string): Screen {
   }
   /** The highlighter lies down on real words when the page has them, and is a free band on scans. */
   function marking(from: [number, number], to: [number, number]): void {
-    const a = toPage(...from), b = toPage(...to), ws = words.get(page().src) ?? [], onto = ws.length ? P.markWords(ws, a, b) : [];
+    const a = toPage(...from), b = toPage(...to), ws = store.data.settings.pdfSnap ? words.get(page().src) ?? [] : [], onto = ws.length ? P.markWords(ws, a, b) : [];
     const tall = page().w * 0.026, x = Math.min(a[0], b[0]), w = Math.max(1, Math.abs(a[0] - b[0])), box = Math.abs(a[1] - b[1]) > tall * 2;
     const rects: P.Rect[] = onto.length ? onto : [[x, box ? Math.min(a[1], b[1]) : a[1] - tall / 2, w, box ? Math.abs(a[1] - b[1]) : tall]];
     const mark = P.asMark(doc.next, tool!, tool === 'hl' ? last.hl : last.ul, rects), n = makeItem(id, mark, page());
@@ -560,6 +562,13 @@ export function editorScreen(id: string): Screen {
 
   /* ---- The dock: pages and tools, or what the taken piece can do ---- */
   const rail = h('div', { class: 'ed-rail' });
+  sortable(rail, (from, to) => reorder(from, to));
+  function reorder(from: number, to: number, quiet = false): void {
+    select(null, false); halt(); deck = 0;
+    doc = P.movePage(doc, from, to);
+    show(); commit(); strip(); markStrip(false);
+    if (!quiet) toast(`Page ${from + 1} is now page ${to + 1}`, { label: 'Undo', run: () => step(-1) }, 4000);
+  }
   let thumbs: HTMLElement[] = [];
   const seenThumbs = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { seenThumbs.unobserve(e.target); fillThumb(e.target as HTMLElement); } }, { root: rail, rootMargin: '0px 160px' });
   function mini(p: P.Page, height: number): HTMLElement {
@@ -684,13 +693,16 @@ export function editorScreen(id: string): Screen {
   function pagesSheet(): void {
     if (editing) finishText();
     const n = doc.page + 1;
-    const sheet = openSheet(`Page ${n} of ${doc.pages.length}`, (close) => {
+    openSheet(`Page ${n} of ${doc.pages.length}`, (close) => {
       const grid = h('div', { class: 'pages-grid' }), look = new IntersectionObserver((all) => { for (const e of all) if (e.isIntersecting) { look.unobserve(e.target); fillMini(e.target.firstElementChild as HTMLElement, doc.pages[Number((e.target as HTMLElement).dataset.i)]); } }, { root: grid, rootMargin: '120px 0px' });
-      doc.pages.forEach((p, i) => { const b = h('button', { class: 'ed-thumb', 'data-i': i, 'aria-label': `Page ${i + 1}`, 'aria-current': i === doc.page ? 'page' : undefined, on: { click: () => { close(); go(i); } } }, mini(p, Math.min(96, (76 * p.h) / p.w)), h('small', null, i + 1)); grid.append(b); look.observe(b); });
+      const lay = (): void => { grid.replaceChildren();
+        doc.pages.forEach((p, i) => { const b = h('button', { class: 'ed-thumb', 'data-i': i, 'aria-label': `Page ${i + 1}`, 'aria-current': i === doc.page ? 'page' : undefined, on: { click: () => { close(); go(i); } } }, mini(p, Math.min(96, (76 * p.h) / p.w)), h('small', null, i + 1)); grid.append(b); look.observe(b); });
+      };
+      lay();
+      sortable(grid, (from, to) => { const at = grid.scrollTop; reorder(from, to, true); lay(); grid.scrollTop = at; grid.closest('.sheet')!.querySelector('h2')!.textContent = `Page ${doc.page + 1} of ${doc.pages.length}`; });
       requestAnimationFrame(() => { const now = grid.children[doc.page] as HTMLElement; grid.scrollTop = now.offsetTop - grid.clientHeight / 2 + now.offsetHeight / 2; });
-      return [grid, h('div', { class: 'pages-acts' }, btn('', 'sheetAdd', () => { close(); blank(); }, 'ed-wide', 'Blank page after this'), doc.pages.length > 1 && btn('', 'trash', () => { close(); dropPage(doc.page); }, 'ed-wide red', 'Delete this page'))];
+      return [doc.pages.length > 1 && h('p', { class: 'sheet-text' }, 'Hold a page and drag it to move it.'), grid, h('div', { class: 'pages-acts' }, btn('', 'sheetAdd', () => { close(); blank(); }, 'ed-wide', 'Blank page after this'), doc.pages.length > 1 && btn('', 'trash', () => { close(); dropPage(doc.page); }, 'ed-wide red', 'Delete this page'))].filter(Boolean) as HTMLElement[];
     });
-    void sheet;
   }
 
   /* ---- Life ---- */

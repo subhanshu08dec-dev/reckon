@@ -7,3 +7,6 @@ import './celebrate.css';
 import './relax.css';
 import './focus.css';
 import './pdf.css';
+import './nav.css';
+import './buttons.css';
+import './settings.css';

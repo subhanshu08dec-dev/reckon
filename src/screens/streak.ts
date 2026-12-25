@@ -32,7 +32,7 @@ export function streakScreen(): Screen {
       h('div', null, h('b', { class: 'num' }, Object.values(days).filter((d) => d.done).length), h('span', null, 'days completed'))),
     h('p', { class: 'fine' }, `A day counts once you reach your daily goal of ${plural(goal, 'question')}. You can change the goal in Settings.`),
     !doneToday && h('div', { class: 'streak-go' }, pressable(h('button', { class: 'cta', on: { click: () => openTab('home') } }, 'Practise now'), { grow: 1.03 })));
-  return { el };
+  return { el, nav: { title: 'Streak' } };
 }
 
 function calendar(days: typeof store.data.progress.days, today: DayKey): HTMLElement {

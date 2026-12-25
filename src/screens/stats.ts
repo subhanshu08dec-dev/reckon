@@ -22,7 +22,7 @@ export function statsScreen(): Screen {
   const pages = [practiceStats, revisionStats], hold = h('div'), pick = segment('Stats for', ['Practice', 'Revision'], view, (i) => { view = i; hold.replaceChildren(...pages[i]()); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'none' }); });
   pick.el.classList.add('wide');
   hold.append(...pages[view]());
-  return { el: h('main', { class: 'page stats' }, h('header', { class: 'top' }, h('h1', null, 'Stats')), h('div', { class: 'stats-pick' }, pick.el), hold) };
+  return { nav: { title: 'Stats' }, el: h('main', { class: 'page stats' }, h('header', { class: 'top' }, h('h1', null, 'Stats')), h('div', { class: 'stats-pick' }, pick.el), hold) };
 }
 function revisionStats(): HTMLElement[] {
   const r = store.data.revision, now = dayKey(new Date()), active = r.topics.filter((t) => !t.archived), weeks = weekly(r, now, 8);

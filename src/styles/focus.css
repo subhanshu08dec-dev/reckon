@@ -4,7 +4,7 @@
 [data-kind='practice'] { --deep: #8f1500; --mid: #ff4a0f; --lit: #ffb01f; --core: #fff1c4; --say: #ffb866; }
 .focus { min-height: 100%; max-width: 500px; margin: 0 auto; padding: calc(var(--safe-top) + 10px) 18px calc(var(--safe-bottom) + 34px); color: #fff; }
 html[data-screen='focus'] .room { background: #08070b; } html[data-screen='focus'] .edge-top::after { display: none; }
-.focus-top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; margin: 0 -6px; }
+.focus-top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; }
 .bare { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 16px; color: #fff; }
 .bare:active, .side-act:active { opacity: .6; }
 .words { display: flex; gap: 20px; }

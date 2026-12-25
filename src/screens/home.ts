@@ -10,7 +10,7 @@ import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
 import { Bead, type Mood } from '../ui/bead.ts';
 import { h, plural } from '../ui/dom.ts';
-import { icon, sign, smallFlame } from '../ui/icons.ts';
+import { icon, sign } from '../ui/icons.ts';
 import { animate, burst, EASE, wait } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
 import { Roll } from '../ui/roll.ts';
@@ -21,8 +21,6 @@ export function homeScreen(): Screen {
   const day = progress.days[today], asked = day?.asked ?? 0, goal = settings.goal, streak = currentStreak(progress.days, today);
   const from = Math.min(flow.shownToday ?? asked, asked), celebrate = flow.celebrateGoal;
   flow.shownToday = asked; flow.celebrateGoal = false;
-
-  const chip = pressable(h('button', { class: `streak-chip${day?.done ? ' is-lit' : ''}`, 'aria-label': `${plural(streak, 'day')} streak`, on: { click: () => openTab('streak') } }, smallFlame(), h('b', null, streak)), { grow: 1.1 });
 
   const hour = new Date().getHours(), hello = hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', mark = h('span', { class: 'mark' }, new Bead('calm').el);
 
@@ -50,11 +48,12 @@ export function homeScreen(): Screen {
   tellFocus();
   const beat = live ? window.setInterval(tellFocus, 1000) : 0;
   const el = h('main', { class: 'page home' },
-    h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, hello))), chip),
+    h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, hello)))),
     card, focusRow, reviseRow, h('div', { class: 'ops' }, cards), random);
 
   return {
     el,
+    nav: { title: 'Reckon', actions: [{ label: `${plural(streak, 'day')} streak`, icon: 'tabStreak', text: String(streak), colour: day?.done ? '#ff7a00' : '#8e8e98', run: () => openTab('streak') }] },
     leave: () => clearInterval(beat),
     enter: () => {
       if (asked > from) setTimeout(() => {

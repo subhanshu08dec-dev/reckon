@@ -24,7 +24,7 @@ function save(next: F.Live | null): void {
 function handOver(): void {
   if (!live) { window.Shell?.focus?.(''); return; }
   const day = F.focusDay(store.data.focus, dayKey(new Date()));
-  window.Shell?.focus?.(JSON.stringify({ ...live, base: day[live.kind], goal: day.goals[live.kind] * 60_000 }));
+  window.Shell?.focus?.(JSON.stringify({ ...live, loud: store.data.settings.focusRing, base: day[live.kind], goal: day.goals[live.kind] * 60_000 }));
 }
 function takeOver(): void {
   const theirs = F.readLive(window.Shell?.focusNow?.());
@@ -56,12 +56,14 @@ export const focus = {
   drop(): void { save(null); },
   remove(id: number): () => void { const before = store.data.focus; store.update({ focus: F.removeSession(before, id) }); const after = store.data.focus; tell(); return () => { if (store.data.focus === after) { store.update({ focus: before }); tell(); } }; },
   setGoals(goals: F.Goals): void { store.update({ focus: F.setGoals(store.data.focus, goals, dayKey(new Date())) }); handOver(); tell(); },
+  /** A setting that Android has to know changed. */
+  tellPhone(): void { if (live) handOver(); },
   subscribe(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
 };
 
 /** `up` is told when a session reaches its end while the app is in view. When it is not, Android rings (Focus.java). */
 export function startFocus(up: (l: F.Live) => void): void {
-  setInterval(() => { if (!live?.since || document.hidden || !F.isOver(live, Date.now())) return; focus.pause(); feedback.ring(); up(live); }, 500);
+  setInterval(() => { if (!live?.since || document.hidden || !F.isOver(live, Date.now())) return; focus.pause(); if (store.data.settings.focusRing) feedback.ring(); up(live); }, 500);
   takeOver();
   if (live) handOver();
   window.__focus = takeOver;

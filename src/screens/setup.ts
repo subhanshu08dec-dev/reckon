@@ -2,7 +2,7 @@ import { flow, roundSpec, sizeText } from '../app.ts';
 import { effectiveConfig, makeQuestion } from '../core/generator.ts';
 import { pick } from '../core/random.ts';
 import { OPS, OP_INFO, type Difficulty, type Digits, type Op } from '../core/types.ts';
-import { back, push, type Screen } from '../router.ts';
+import { push, type Screen } from '../router.ts';
 import { store } from '../services/store.ts';
 import { h, plural } from '../ui/dom.ts';
 import { icon, sign } from '../ui/icons.ts';
@@ -34,7 +34,7 @@ export function setupScreen(op: Op | 'mix'): Screen {
   size();
 
   const hero = h('section', { class: 'hero', 'data-op': op },
-    h('header', { class: 'top' }, pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 }), h('h1', null, mix ? 'Random round' : OP_INFO[op].name)),
+    h('header', { class: 'top' }, h('h1', null, mix ? 'Random round' : OP_INFO[op].name)),
     pressable(h('button', { class: 'hero-sample', 'aria-label': 'Show another example', on: { click: another } }, line), { grow: 1.02 }));
 
   const summary = h('span', { class: 'plan-text' });
@@ -48,7 +48,7 @@ export function setupScreen(op: Op | 'mix'): Screen {
 
   const el = h('main', { class: 'setup', 'data-op': op }, hero, h('div', { class: 'setup-body' }, mix ? mixList() : pickers(op, another), plan), h('footer', { class: 'dock' }, start));
   let timer = 0;
-  return { el, enter: () => { if (mix) timer = window.setInterval(() => { if (!document.hidden) another(); }, 2600); }, leave: () => clearInterval(timer) };
+  return { el, nav: { back: true, title: mix ? 'Random round' : OP_INFO[op].name, colour: hero }, enter: () => { if (mix) timer = window.setInterval(() => { if (!document.hidden) another(); }, 2600); }, leave: () => clearInterval(timer) };
 }
 
 /** Two independent digit pickers. Sizes that can't work together are explained instead of failing later. */

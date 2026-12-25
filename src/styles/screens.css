@@ -56,9 +56,9 @@
 /* ---- Set up ---- */
 .setup, .practice, .results, .celebrate { max-width: 500px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 .dock { position: sticky; bottom: 0; margin-top: auto; padding: 14px 18px calc(var(--safe-bottom) + 20px); display: grid; gap: 12px; }
-.hero { position: relative; display: flex; flex-direction: column; min-height: clamp(230px, 42vh, 380px); padding: calc(var(--safe-top) + 16px) 18px 22px; border-radius: 0 0 36px 36px; color: var(--op-ink); view-transition-name: hero;
+.hero { position: relative; display: flex; flex-direction: column; min-height: clamp(230px, 42vh, 380px); padding: calc(var(--safe-top) + 9px) 18px 22px; border-radius: 0 0 36px 36px; color: var(--op-ink); view-transition-name: hero;
   background: linear-gradient(180deg, var(--op-lit), var(--op) 40%, var(--op-deep)); }
-.hero .top { justify-content: flex-start; }
+.hero .top { justify-content: flex-start; padding-left: 58px; }
 .hero h1 { font-size: 24px; }
 .hero-sample { flex: 1; display: grid; place-items: center; --press-light: rgb(255 255 255 / .25); border-radius: 36px; }
 .hero .q-sign { color: inherit; opacity: .8; }

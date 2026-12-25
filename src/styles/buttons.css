@@ -1,0 +1,43 @@
+/*
+ * One family of buttons for the whole app, after the hierarchy iOS uses:
+ *   filled   the one thing a screen is for
+ *   tinted   what else can be done, in the colour of the page
+ *   plain    words in the accent colour
+ * Deleting something is set apart by its place, last and alone, and by red words. It is never the loudest thing.
+ */
+:root { --quiet-ink: var(--accent); }
+[data-op]:is(main) { --quiet-ink: var(--op-mark); }
+:root:is([data-screen='pdf'], [data-screen='focus'], [data-screen='relax']) { --quiet-ink: #fff; }
+.cta { min-height: 54px; border-radius: 27px; font-size: 17px; letter-spacing: -.018em; text-align: center; transition: opacity .2s; }
+.cta.slim { min-height: 48px; border-radius: 24px; font-size: 16px; }
+.cta.quiet { color: var(--quiet-ink); background: color-mix(in srgb, var(--quiet-ink) 13%, transparent); }
+.cta.red { color: var(--bad); background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; --press-light: rgb(120 120 128 / .24); }
+.sheet .cta + .cta { margin-top: -8px; }
+.sheet .cta + .cta.red { margin-top: -4px; }
+
+/* Focus: the round controls of a timer, the main one long. */
+.ignite, .hold { min-height: 60px; border-radius: 30px; font-size: 18px; letter-spacing: -.02em; }
+.side-act { border-radius: 30px; }
+.words button { min-width: 44px; }
+
+/* PDF desk and editor: the marker's yellow is the filled colour here. */
+.desk-open { min-height: 56px; border-radius: 28px; font-size: 17px; }
+.desk-small { min-height: 52px; border-radius: 26px; font-size: 16px; justify-content: center; }
+.ed-save { height: 40px; padding: 0 18px; border-radius: 20px; font-size: 16px; }
+.ed-done { border-radius: 50%; }
+.ed-wide { min-height: 52px; border-radius: 26px; justify-content: center; }
+.ed-wide.red { background: none; }
+.sq-limit { border-radius: 23px; }
+.ed-top { gap: 2px; padding-inline: 12px; }
+.ed-top .bare, .cutter .bare { width: 44px; height: 44px; border-radius: 50%; }
+.ed-top > .bare:first-child, .cut-top > .bare:first-child { background: rgb(255 255 255 / .1); }
+.bare { border-radius: 50%; }
+
+/* Small choices and plain words. */
+.chip { min-height: 38px; border-radius: 19px; color: var(--quiet-ink); background: color-mix(in srgb, var(--quiet-ink) 12%, transparent); }
+.chip[aria-pressed='true'], .chip[aria-current] { color: var(--tint-ink); background: var(--tint); }
+.text-btn, .sq-again { font-size: 16px; color: var(--quiet-ink); }
+.toast button { min-height: 38px; border-radius: 19px; background: color-mix(in srgb, var(--accent) 13%, transparent); }
+@supports not (color: color-mix(in srgb, red, blue)) { .cta.quiet, .chip, .toast button { background: var(--fill); } }
+.focus-nav { gap: 15px; } .focus-nav button { font-size: 15.5px; }
+.sheet .cta.red { order: 9; }

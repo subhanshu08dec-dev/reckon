@@ -107,11 +107,14 @@ public class Focus extends Service {
       if (Main.visible) return;
       try { stop(n, n.live.getLong("since"), System.currentTimeMillis()); prefs(this).edit().putString("live", n.live.toString()).commit(); } catch (JSONException e) { return; }
       NotificationManager all = getSystemService(NotificationManager.class);
-      NotificationChannel ch = new NotificationChannel("focus-up", "Focus time is up", NotificationManager.IMPORTANCE_HIGH);
-      ch.enableVibration(true); ch.setVibrationPattern(new long[] { 0, 300, 160, 300, 160, 500 });
-      ch.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM), new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
+      boolean loud = n.live.optBoolean("loud", true); // Settings, Focus, Ring when time is up
+      String way = loud ? "focus-up" : "focus-up-quiet";
+      NotificationChannel ch = new NotificationChannel(way, loud ? "Focus time is up" : "Focus time is up, silent", NotificationManager.IMPORTANCE_HIGH);
+      if (!loud) ch.setSound(null, null); else ch.enableVibration(true);
+      if (loud) ch.setVibrationPattern(new long[] { 0, 300, 160, 300, 160, 500 });
+      if (loud) ch.setSound(android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_ALARM), new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
       all.createNotificationChannel(ch);
-      all.notify(NOTE + 1, new Notification.Builder(this, "focus-up").setSmallIcon(R.drawable.note).setColor(n.color()).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setTimeoutAfter(5 * 60_000L)
+      all.notify(NOTE + 1, new Notification.Builder(this, way).setSmallIcon(R.drawable.note).setColor(n.color()).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC).setTimeoutAfter(5 * 60_000L)
         .setContentTitle("Time\u2019s up").setContentText(n.target / 60_000 + " min of " + n.name().toLowerCase(java.util.Locale.ROOT) + " done. Tap to save it.").setContentIntent(PendingIntent.getActivity(this, 4, page(this), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
     }
     show();

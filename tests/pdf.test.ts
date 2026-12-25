@@ -31,3 +31,9 @@ test('steps go back and forth', () => {
   assert.equal(s.back(), 'b'); assert.equal(s.back(), 'a'); assert.equal(s.back(), null); assert.equal(s.forth(), 'b'); s.add('d'); assert.equal(s.canForth, false); assert.equal(s.back(), 'b');
 });
 test('damaged records are refused', () => { for (const v of [null, {}, { name: 'x', pages: [] }, { name: 'x', pages: [{}] }]) assert.equal(P.readDoc(v), null); assert.equal(P.readDoc({ ...P.fresh('x', [[1, 1]]), page: 9 })!.page, 0); });
+test('a page that is moved takes its things along, and the open page stays open', () => {
+  let d = P.fresh('x', [[1, 1], [2, 2], [3, 3], [4, 4]]); d = { ...d, page: 2 };
+  const m = P.movePage(d, 0, 2);
+  assert.deepEqual(m.pages.map((p) => p.src), [1, 2, 0, 3]); assert.equal(m.pages[m.page].src, 2);
+  assert.deepEqual(P.movePage(m, 2, 0).pages.map((p) => p.src), [0, 1, 2, 3]);
+});

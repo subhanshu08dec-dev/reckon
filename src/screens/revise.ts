@@ -1,6 +1,6 @@
 import { addDays, monthGrid, toDate, type DayKey } from '../core/dates.ts';
 import * as R from '../core/revision.ts';
-import { back, push, refresh, type Screen } from '../router.ts';
+import { push, refresh, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { markRevised, revision, today } from '../services/revision.ts';
 import { Bead } from '../ui/bead.ts';
@@ -39,7 +39,7 @@ export function reviseScreen(): Screen {
   tabs.el.classList.add('wide');
   draw();
   return { el: h('main', { class: 'page revise', 'data-op': 'rev' },
-    h('header', { class: 'top' }, pressable(h('button', { class: 'round-btn', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 }), h('h1', null, 'Revise'), pressable(h('button', { class: 'round-btn', 'aria-label': 'Add topic', on: { click: () => push({ name: 'edit' }) } }, icon('plus')), { grow: 1.14 })), tabs.el, body) };
+    h('header', { class: 'top deep' }, h('h1', null, 'Revise')), tabs.el, body), nav: { back: true, title: 'Revise', actions: [{ label: 'Add topic', icon: 'plus', run: () => push({ name: 'edit' }) }] } };
 }
 const addButton = (): HTMLElement => pressable(h('button', { class: 'cta', on: { click: () => push({ name: 'edit' }) } }, 'Add a topic'));
 const empty = (title: string, text: string, action?: HTMLElement): HTMLElement => h('section', { class: 'empty small' }, new Bead(action ? 'calm' : 'happy', 'rev').el, h('h2', null, title), h('p', null, text), action);

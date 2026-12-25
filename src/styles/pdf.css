@@ -7,7 +7,7 @@ html[data-screen='pdf'] .sheet { background: #26272d; backdrop-filter: none; -we
 
 /* ---- The desk with all PDFs ---- */
 .desk-page { padding-bottom: calc(var(--safe-bottom) + 120px); }
-.desk-page > .top { justify-content: flex-start; gap: 4px; margin-left: -14px; margin-bottom: 18px; } .desk-page > .top h1 { font-size: 28px; }
+.desk-page > .top { margin-bottom: 18px; }
 .desk { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 18px; } .desk.bare-desk { display: block; }
 .desk-item { min-width: 0; }
 .desk-doc { display: grid; gap: 12px; width: 100%; } .desk-doc.press::before { display: none; }

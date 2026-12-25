@@ -2,6 +2,15 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.14.0
+
+- The buttons at the top of every page are now the same liquid glass as the tab bar. They bend the page behind them and change smoothly from one page to the next.
+- One clear style for all buttons: filled for the main action, tinted for the others, deleting always last and on its own.
+- Settings has a page for every part of the app: Practice, Revision, Focus, PDF editor, Relax, Appearance, Sound, Backup and Updates.
+- Search in Settings. The setting you look for appears right there, ready to change.
+- PDF editor: hold a page and drag it to another place, in the strip at the bottom or in the page overview.
+- New settings: usual timer length, silent timer, screen stays on, reopening PDFs, and a highlighter that follows the text or your finger.
+
 ## 1.13.0
 
 - Set how long you want to focus. Pull the fuse under the match, or tap 25, 45, 60 or 90 minutes.

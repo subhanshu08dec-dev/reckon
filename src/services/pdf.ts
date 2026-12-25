@@ -1,5 +1,6 @@
 import type { Doc, Rect } from '../core/pdf.ts';
 import { fresh, readDoc } from '../core/pdf.ts';
+import { store } from './store.ts';
 
 /** The page's side of Pdf.java, which opens, draws and saves the files. */
 export interface Head { id: string; name: string; count: number; page: number; at: number }
@@ -55,5 +56,5 @@ export const closeDoc = (): void => shell?.pdfClose?.();
 
 /** The document that is open right now. Still set at the next start only if the app was closed in the middle of it. */
 const KEY = 'reckon.pdf.open';
-export function setOpen(id: string | null): void { try { if (id) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); } catch { /* storage is off */ } }
+export function setOpen(id: string | null): void { try { if (id && store.data.settings.pdfResume) localStorage.setItem(KEY, id); else localStorage.removeItem(KEY); } catch { /* storage is off */ } }
 export function wasOpen(): string | null { try { return canPdf ? localStorage.getItem(KEY) : null; } catch { return null; } }

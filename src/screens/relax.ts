@@ -1,5 +1,5 @@
 import { clock, isScene, SCENES, type SceneId } from '../core/scenes.ts';
-import { back, type Screen } from '../router.ts';
+import type { Screen } from '../router.ts';
 import { hush, keepAwake, play, ring, silence } from '../services/ambience.ts';
 import { feedback } from '../services/feedback.ts';
 import { store } from '../services/store.ts';
@@ -7,6 +7,7 @@ import { h, plural } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { segment } from '../ui/lens.ts';
 import { animate, burst, EASE, reducedMotion } from '../ui/motion.ts';
+import { nav } from '../ui/nav.ts';
 import { pressable } from '../ui/press.ts';
 import { Roll } from '../ui/roll.ts';
 import { makeScene, type Scene } from '../ui/scenes.ts';
@@ -36,13 +37,13 @@ export function relaxScreen(asked?: SceneId): Screen {
   const controls = h('div', { class: 'relax-controls' }, pressable(stop, { grow: 1.12 }), pressable(hold, { grow: 1.12 }));
   const okay = h('div', { class: 'relax-end' }, pressable(h('button', { class: 'cta', on: { click: reset } }, 'I’m refreshed'), { grow: 1.03 }), pressable(h('button', { class: 'cta quiet', on: { click: more } }, '5 more minutes'), { grow: 1.03 }));
   const el = h('main', { class: 'relax' }, stage, h('i', { class: 'relax-veil' }), h('i', { class: 'relax-rays', 'aria-hidden': 'true' }),
-    h('header', { class: 'top' }, pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 }), h('h1', null, 'Relax')),
+    h('header', { class: 'top' }, h('h1', null, 'Relax')),
     h('div', { class: 'relax-clock' }, time, say), panel, controls, okay);
   el.addEventListener('pointerdown', () => { if (state === 'running') wake(); });
   document.addEventListener('visibilitychange', seen);
   mark(); draw(); to('setup');
 
-  return { el, enter: () => { keepAwake(true); void sound(); }, leave: () => { clearInterval(tick); clearTimeout(quiet); clearInterval(hops); document.removeEventListener('visibilitychange', seen); scene.stop(); hush(); silence(); keepAwake(false); window.Shell?.timer?.(0); } };
+  return { el, nav: { back: true, colour: true }, enter: () => { keepAwake(s.relaxAwake); void sound(); }, leave: () => { clearInterval(tick); clearTimeout(quiet); clearInterval(hops); document.removeEventListener('visibilitychange', seen); scene.stop(); hush(); silence(); keepAwake(false); window.Shell?.timer?.(0); } };
 
   async function sound(): Promise<void> { if (!(await play(id)) && el.isConnected) toast('This sound could not be loaded.'); }
   function to(next: State): void {
@@ -56,9 +57,9 @@ export function relaxScreen(asked?: SceneId): Screen {
   }
   /** While resting, everything but the time steps back. A touch brings it forward. */
   function wake(): void {
-    el.classList.remove('is-still');
+    el.classList.remove('is-still'); nav.rest(false);
     clearTimeout(quiet);
-    if (state === 'running') quiet = window.setTimeout(() => el.classList.add('is-still'), 4000);
+    if (state === 'running') quiet = window.setTimeout(() => { el.classList.add('is-still'); nav.rest(true); }, 4000);
   }
   function mark(): void { picks.forEach((p, i) => p.setAttribute('aria-pressed', String(SCENES[i].id === id))); }
   function choose(next: SceneId): void {

@@ -28,6 +28,12 @@ export function dropPage(d: Doc, at: number): Doc {
   const pages = d.pages.filter((_, i) => i !== at);
   return { ...d, pages, page: Math.min(at, pages.length - 1) };
 }
+/** Puts a page in another place. The page that is open stays the one that is open. */
+export function movePage(d: Doc, from: number, to: number): Doc {
+  const pages = [...d.pages], open = d.pages[d.page].id, [p] = pages.splice(from, 1);
+  pages.splice(to, 0, p);
+  return { ...d, pages, page: pages.findIndex((x) => x.id === open) };
+}
 export function readDoc(v: unknown): Doc | null {
   const d = v as Doc | null;
   return d && typeof d.name === 'string' && Array.isArray(d.pages) && d.pages.length > 0 && d.pages.every((p) => p && typeof p.src === 'number' && p.w > 0 && p.h > 0 && Array.isArray(p.items)) ? { ...d, page: Math.min(Math.max(0, d.page | 0), d.pages.length - 1), next: Math.max(d.next | 0, ...d.pages.map((p) => p.id + 1)) } : null;

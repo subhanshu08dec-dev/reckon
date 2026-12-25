@@ -4,10 +4,11 @@ import type { Rect } from '../core/pdf.ts';
 import { blockBack } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { findSubject, imageUrl, onPdf, saveCut, subjectMask } from '../services/pdf.ts';
+import { store } from '../services/store.ts';
 import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, clamp, EASE } from '../ui/motion.ts';
-import { toast } from '../ui/sheet.ts';
+import { covers, toast } from '../ui/sheet.ts';
 import code from 'worker:src/cutter.worker.ts';
 
 /** One pull with the eraser or the brush that brings back. Places and sizes are 0 to 1 across the picture. */
@@ -229,7 +230,7 @@ export function openCutter(id: string, src: string, done: (c: CutOut) => void, a
     const [c, g] = make(); c.width = box[2]; c.height = box[3]; g.drawImage(view, -box[0], -box[1]);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
     const text = blob && await new Promise<string>((r) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] ?? ''); f.onerror = () => r(''); f.readAsDataURL(blob); });
-    const name = text ? saveCut(id, text, kind === 'photo', kind !== 'photo') : '';
+    const name = text ? saveCut(id, text, kind === 'photo', kind !== 'photo' && store.data.settings.pdfCuts) : '';
     if (!name) { go.disabled = false; spin(false); toast('The cut-out couldn’t be stored. Is the phone full?'); return; }
     feedback.finish();
     close();
@@ -237,11 +238,12 @@ export function openCutter(id: string, src: string, done: (c: CutOut) => void, a
   }
   function close(): void {
     if (closed) return;
-    closed = true; unblock(); unhear(); sized.disconnect(); worker.terminate(); URL.revokeObjectURL(url); clearTimeout(spinT);
+    closed = true; covers.count--; covers.changed(); unblock(); unhear(); sized.disconnect(); worker.terminate(); URL.revokeObjectURL(url); clearTimeout(spinT);
     animate(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px)' }], { duration: 200 }).finished.finally(() => { el.remove(); for (const c of [orig, auto, more, view, step]) c.width = c.height = 0; });
   }
   const unblock = blockBack(close);
   document.body.append(el);
+  covers.count++; covers.changed();
   animate(el, [{ opacity: 0, transform: 'translateY(60px)' }, { opacity: 1, transform: 'none' }], { ease: EASE.snap, fill: 'none' });
   sized.observe(stage); showExtra(); spin(true);
   const pic = new Image();

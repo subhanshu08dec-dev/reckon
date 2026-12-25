@@ -15,7 +15,7 @@ import { startRevision, takeSnoozes, today } from './services/revision.ts';
 import { homeScreen } from './screens/home.ts';
 import { practiceScreen } from './screens/practice.ts';
 import { resultsScreen } from './screens/results.ts';
-import { settingsScreen } from './screens/settings.ts';
+import { prefsScreen, settingsScreen } from './screens/settings.ts';
 import { setupScreen } from './screens/setup.ts';
 import { statsScreen } from './screens/stats.ts';
 import { streakScreen } from './screens/streak.ts';
@@ -30,6 +30,7 @@ import { h } from './ui/dom.ts';
 import { bendBar } from './ui/glass.ts';
 import { icon } from './ui/icons.ts';
 import { lens } from './ui/lens.ts';
+import { nav } from './ui/nav.ts';
 import { covers, toast } from './ui/sheet.ts';
 
 function build(route: Route): Screen {
@@ -49,6 +50,7 @@ function build(route: Route): Screen {
     case 'streak': return streakScreen();
     case 'stats': return statsScreen();
     case 'settings': return settingsScreen();
+    case 'prefs': return prefsScreen(route.page);
   }
 }
 
@@ -71,7 +73,7 @@ function showEdge(): void {
   edgeTop.style.setProperty('--scrolled', String(at)); edgeTop.style.visibility = at ? '' : 'hidden';
 }
 document.querySelector('#screen')!.addEventListener('scroll', showEdge, { passive: true });
-document.body.append(edgeTop, h('i', { class: 'edge edge-bottom' }), bar);
+document.body.append(edgeTop, h('i', { class: 'edge edge-bottom' }), nav.el, bar);
 // In the Android app the same bar is drawn by the phone's graphics chip. The one here then only serves screen readers.
 const shell = window.Shell?.glass?.() ? window.Shell : null;
 document.documentElement.classList.toggle('native-bar', !!shell);
@@ -81,9 +83,10 @@ const tellBar = (): void => { shell?.bar(tabAt, darkNow(), covers.count > 0); };
 covers.changed = tellBar;
 window.__tab = (i) => { if (i !== tabAt) feedback.tap(); openTab(TABS[i]); };
 window.__tick = () => feedback.tick();
-function onRoute(route: Route): void {
-  // Revise lives inside Explore.
-  const at = TABS.indexOf(route.name === 'revise' ? 'explore' : (route.name as Tab));
+function onRoute(route: Route, screen: Screen): void {
+  // Revise lives inside Explore, and the pages of Settings inside Settings.
+  const at = TABS.indexOf(route.name === 'revise' ? 'explore' : route.name === 'prefs' ? 'settings' : (route.name as Tab));
+  nav.show(screen.nav);
   bar.toggleAttribute('inert', at < 0);
   tabAt = at;
   document.documentElement.classList.toggle('no-tabs', at < 0);
@@ -151,10 +154,10 @@ onUpdateState((u) => {
   // Never interrupts a round: the message waits for a screen with tabs.
   if (u.kind !== 'available' || told) return;
   const tell = (): void => {
-    if (document.documentElement.dataset.screen === 'settings') { told = true; return; }
+    if (location.hash === '#/settings/app') { told = true; return; }
     if (document.documentElement.classList.contains('no-tabs') || flow.celebrateGoal) { setTimeout(tell, 4000); return; }
     told = true;
-    toast(`Version ${u.release.version} is ready`, { label: 'See update', run: () => openTab('settings') }, 9000);
+    toast(`Version ${u.release.version} is ready`, { label: 'See update', run: () => push({ name: 'prefs', page: 'app' }) }, 9000);
   };
   tell();
 });

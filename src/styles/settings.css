@@ -1,0 +1,28 @@
+.find { display: flex; align-items: center; gap: 9px; height: 46px; margin: 0 0 22px; padding: 0 6px 0 14px; border-radius: 23px; background: var(--fill); color: var(--ink-2); cursor: text; }
+.find .icon { width: 20px; height: 20px; }
+.find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; font: inherit; font-size: 17px; color: var(--ink); outline: none; appearance: none; user-select: text; -webkit-user-select: text; }
+.find input::placeholder { color: var(--ink-2); opacity: 1; } .find input::-webkit-search-cancel-button { display: none; }
+.find:focus-within { box-shadow: 0 0 0 2px var(--accent); }
+.find-clear { width: 44px; height: 44px; margin-right: -4px; display: grid; place-items: center; }
+.find-clear .icon { width: 20px; height: 20px; padding: 4px; border-radius: 50%; color: var(--card); background: var(--ink-2); stroke-width: 3; }
+
+.settings .part { min-height: 62px; }
+.part-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 84%, #fff), var(--c)); }
+.part-icon .icon { width: 21px; height: 21px; }
+.settings .part::after { left: 66px !important; }
+.settings .group { margin-bottom: 22px; }
+.settings .group > h2 { font-size: 17px; margin: 0 8px 9px; }
+.group-note { margin: 9px 18px 0; font-size: 14px; line-height: 1.35; color: var(--ink-2); text-wrap: pretty; }
+.found-in { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 18px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.found-in .part-icon { width: 26px; height: 26px; border-radius: 8px; } .found-in .part-icon .icon { width: 16px; height: 16px; }
+.found-in > .icon { width: 16px; margin-left: auto; opacity: .6; }
+.found-in + * { border-top: .5px solid var(--line); }
+.pad-in + .pad-in, .row-stack + .row, .row + .row-stack { border-top: .5px solid var(--line); }
+.dial-row { gap: 14px; }
+.dial-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 17px; }
+.dial-head-row > b { font-weight: 400; letter-spacing: -.018em; }
+.dial-head-row .roll { font-weight: 600; font-family: inherit; }
+.dial-row .control-note { min-height: 0; margin: 0; }
+.scene-picks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.scene-pick { display: grid; justify-items: center; gap: 6px; padding: 12px 4px 10px; border-radius: 16px; font-size: 14px; font-weight: 500; background: var(--fill); }
+.scene-pick[aria-pressed='true'] { color: #fff; background: var(--accent); font-weight: 600; }

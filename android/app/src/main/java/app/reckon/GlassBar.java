@@ -31,7 +31,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   interface Host { void chosen(int tab); void passed(); }
 
   /** Shared by both programs. `thrown` is how far light is sent inwards near a round rim: 0 inside, 1 at the edge. */
-  private static final String OPTICS = """
+  static final String OPTICS = """
       uniform shader content;
       uniform float d;
       float box(float2 p, float4 b) { float r = min(b.z, b.w); float2 q = abs(p - b.xy) - (b.zw - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -182,7 +182,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     int w = web.getWidth(), h = web.getHeight();
     whole.setPosition(0, 0, w, h);
     // Kept as a picture while there is glass over it, so a moving lens never makes the page draw itself again.
-    whole.setUseCompositingLayer(stripOn || headOn, null);
+    whole.setUseCompositingLayer(stripOn || headOn || crown.on, null);
     recorder = whole.beginRecording(w, h);
     boolean more = draw.getAsBoolean();
     whole.endRecording();
@@ -200,7 +200,8 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
       to.drawRenderNode(strip);
       to.drawRenderNode(drop);
     }
-    if (headOn) { slice(head, 0, w, Math.round(topInset + 58 * d)); to.drawRenderNode(head); }
+    if (headOn) { slice(head, 0, w, Math.round(topInset + 76 * d)); to.drawRenderNode(head); }
+    if (crown.on) { slice(crown.node, 0, w, Math.min(h, crown.reach(topInset))); to.drawRenderNode(crown.node); }
     return more;
   }
   private void slice(RenderNode n, int from, int w, int to) {
@@ -211,7 +212,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     n.endRecording();
   }
 
-  private static final class Spring {
+  static final class Spring {
     double value, target, speed, stiff, damp;
     Spring(double value, double stiff, double damp) { this.value = target = value; this.stiff = stiff; this.damp = damp; }
     void step(double dt) {
@@ -230,6 +231,8 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   private final RuntimeShader page = new RuntimeShader(PAGE), glass = new RuntimeShader(LENS), inside = new RuntimeShader(INSIDE), clock = new RuntimeShader(CLOCK);
   private final RenderNode whole = new RenderNode("page"), strip = new RenderNode("strip"), bent = new RenderNode("bent"), drop = new RenderNode("lens"), head = new RenderNode("clock");
   private int stripTop;
+  /** The buttons and the title at the top of a page. A view of its own, next to this one. */
+  final Crown crown;
   private final Spring x = new Spring(0, 620, 40), lift = new Spring(0, 520, 27), shown = new Spring(0, 420, 36), dark = new Spring(0, 260, 32), under = new Spring(0, 700, 53);
   private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG), words = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG | Paint.LINEAR_TEXT_FLAG);
   private final Path roof = new Path(), chimney = TabShapes.read(TabShapes.CHIMNEY), house = TabShapes.read(TabShapes.HOUSE), flame = TabShapes.read(TabShapes.FLAME), gear = TabShapes.read(TabShapes.GEAR), hole = new Path();
@@ -244,6 +247,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   @SuppressLint("ResourceType") GlassBar(Context c, Host host) {
     super(c);
     this.host = host;
+    crown = new Crown(c);
     d = getResources().getDisplayMetrics().density;
     medium = getResources().getFont(R.font.tab_medium);
     semibold = getResources().getFont(R.font.tab_semibold);
@@ -269,6 +273,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   /* ---- What the page tells us ---- */
   void over(View web) { this.web = web; paint(); }
   void state(int tab, boolean night, boolean covered) {
+    crown.look(night, covered);
     dark.target = night ? 1 : 0;
     shown.target = tab >= 0 && !covered ? 1 : 0;
     // Right after a tap the page may still report the tab before it.
@@ -369,7 +374,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     int from = Math.max(0, Math.round((high - 36) * d));
     if (strips != stripOn || heads != headOn || from != stripTop) { stripOn = strips; headOn = heads; stripTop = from; ((View) getParent()).invalidate(); }
     if (heads) {
-      clock.setFloatUniform("d", d); clock.setFloatUniform("dark", clamp(dark.value)); clock.setFloatUniform("edge", Math.round(topInset + 58 * d)); clock.setFloatUniform("scrolled", clamp(under.value)); clock.setFloatUniform("haze", haze);
+      clock.setFloatUniform("d", d); clock.setFloatUniform("dark", clamp(dark.value)); clock.setFloatUniform("edge", Math.round(topInset + 76 * d)); clock.setFloatUniform("scrolled", clamp(under.value)); clock.setFloatUniform("haze", haze);
     }
     setVisibility(strips ? VISIBLE : INVISIBLE);
     if (!strips) { barX = -1; look(); ((View) getParent()).postInvalidateOnAnimation(); return; }
@@ -410,6 +415,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   /** The page changed. New effects make the pictures built on it draw themselves again. */
   void look() {
     if (stripOn) { bend(); this.drop.setRenderEffect(RenderEffect.createRuntimeShaderEffect(glass, "content")); }
+    crown.look();
     if (headOn) head.setRenderEffect(RenderEffect.createRuntimeShaderEffect(clock, "content"));
   }
   int topInset;

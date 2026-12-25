@@ -1,0 +1,22 @@
+/* The top of a page: glass that floats, in the places iOS puts it. See ui/nav.ts. */
+.nav { position: fixed; z-index: 10; top: calc(var(--safe-top) + 10px); left: 0; right: 0; width: min(500px, 100%); margin: 0 auto; padding: 0 16px; height: 46px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; --mark: var(--ink); transition: opacity .35s, translate .5s var(--snap); }
+.nav.is-away { opacity: 0; }
+.nav-side { display: flex; gap: 8px; }
+.nav-pad { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 46px; height: 46px; border-radius: 23px; color: var(--ink); --press-light: rgb(255 255 255 / .75);
+  background: var(--glass); box-shadow: var(--shine), var(--float); backdrop-filter: blur(14px) saturate(1.8); -webkit-backdrop-filter: blur(14px) saturate(1.8); transition: color .3s, background-color .3s; }
+.nav-pad.has-text { padding: 0 17px; } .nav-pad.has-text:has(.icon) { padding: 0 16px 0 11px; }
+.nav-pad b { font-size: 17px; font-weight: 600; letter-spacing: -.018em; font-variant-numeric: tabular-nums; }
+.nav-pad .icon { color: var(--mark); }
+.nav.on-colour .nav-pad { --mark: #fff; color: #fff; background: rgb(255 255 255 / .2); box-shadow: inset 1px 1.5px 1px -.5px rgb(255 255 255 / .8), inset -1px -1.5px 1px -.5px rgb(255 255 255 / .5), inset 0 0 0 .5px rgb(255 255 255 / .3), 0 6px 18px rgb(0 0 0 / .12); }
+.nav-title { position: absolute; left: 50%; max-width: calc(100% - 180px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: 600; letter-spacing: -.018em; opacity: 0; transform: translate(-50%, 9px); transition: opacity .22s, transform .4s var(--snap); }
+.nav.is-small .nav-title { opacity: 1; transform: translate(-50%, 0); }
+/* Android draws the same thing over the page. These stay to be pressed and read out. */
+.nav.is-drawn { opacity: 0; view-transition-name: none !important; transition: none; }
+.nav.is-drawn .nav-pad { backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+
+/* A page thumbnail that is held. */
+.sorting > * { transition: transform .26s cubic-bezier(.2, .9, .3, 1); }
+.sort-gap { opacity: 0; }
+.sort-ghost { position: fixed; z-index: 50; pointer-events: none; will-change: transform; }
+.sort-ghost > * { width: 100%; filter: drop-shadow(0 12px 18px rgb(0 0 0 / .5)); }
+.ed-thumb { -webkit-touch-callout: none; }

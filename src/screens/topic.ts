@@ -3,22 +3,20 @@ import * as R from '../core/revision.ts';
 import { back, push, refresh, type Screen } from '../router.ts';
 import { addTopic, editTopic, remove, reschedule, revision, setArchived, snooze, today } from '../services/revision.ts';
 import { h, plural } from '../ui/dom.ts';
-import { icon } from '../ui/icons.ts';
 import { pressable } from '../ui/press.ts';
 import { openSheet, toast } from '../ui/sheet.ts';
 import { longDay } from '../ui/week.ts';
 import { reviseWithUndo, shortDay, status } from './revise.ts';
 
-const backButton = (): HTMLElement => pressable(h('button', { class: 'round-btn', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 });
 const fact = (name: string, value: string): HTMLElement => h('div', { class: 'row still' }, h('span', { class: 'row-text' }, name), h('b', null, value[0].toUpperCase() + value.slice(1)));
 const quiet = (label: string, run: () => void): HTMLElement => pressable(h('button', { class: 'cta quiet slim', on: { click: run } }, label), { grow: 1.02 });
 
 export function topicScreen(id: number): Screen {
   const t = revision().topics.find((x) => x.id === id);
-  if (!t) return { el: h('main', { class: 'page' }, h('header', { class: 'top' }, backButton()), h('p', { class: 'fine' }, 'This topic was deleted.')) };
+  if (!t) return { nav: { back: true }, el: h('main', { class: 'page' }, h('header', { class: 'top deep' }), h('p', { class: 'fine' }, 'This topic was deleted.')) };
   const life = R.isLifetime(t), late = R.overdueBy(t, today()) > 0 && !t.archived;
   const el = h('main', { class: 'setup topic', 'data-op': 'rev' },
-    h('section', { class: 'hero' }, h('header', { class: 'top' }, pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 }), h('button', { class: 'hero-edit', on: { click: () => push({ name: 'edit', id }) } }, 'Edit')),
+    h('section', { class: 'hero' }, h('header', { class: 'top' }, h('i')),
       h('div', { class: 'topic-name' }, h('p', null, R.contextLine(t) || 'General'), h('h1', null, t.name), h('span', { class: `badge${late ? ' late' : ''}` }, status(t)))),
     h('div', { class: 'setup-body' },
       h('div', { class: 'list  card' }, fact('Next revision', t.archived ? 'Paused' : shortDay(t.nextDue)), fact('Revision number', String(t.totalRevisions + 1)), fact('Stage', life ? `Lifetime, every ${t.maintenanceInterval} days` : `${t.stage + 1} of ${R.STEPS}`),
@@ -28,7 +26,7 @@ export function topicScreen(id: number): Screen {
       h('div', { class: 'topic-acts' }, !t.archived && quiet('Snooze 1 day', () => { snooze(id); refresh(); toast(`Snoozed to ${shortDay(revision().topics.find((x) => x.id === id)!.nextDue)}`); }), !t.archived && quiet('Reschedule', () => pickDate(t)),
         quiet(t.archived ? 'Bring back' : 'Archive', () => { setArchived(id, !t.archived); refresh(); toast(t.archived ? 'Topic is active again' : 'Archived. Its history is kept.'); }), quiet('Delete', () => askDelete(t)))),
     !t.archived && h('footer', { class: 'dock' }, pressable(h('button', { class: 'cta', on: { click: () => reviseWithUndo([id]) } }, 'Mark as revised'), { grow: 1.03 })));
-  return { el };
+  return { el, nav: { back: true, title: t.name, colour: el.querySelector<HTMLElement>('.hero')!, actions: [{ label: 'Edit topic', text: 'Edit', run: () => push({ name: 'edit', id }) }] } };
 }
 const remindersReady = (): boolean => !window.Shell || (JSON.parse(window.Shell.health()) as { notify: boolean }).notify;
 function pickDate(t: R.Topic): void {
@@ -64,10 +62,10 @@ export function editScreen(id?: number): Screen {
     return true;
   };
   redraw();
-  const el = h('main', { class: 'setup edit', 'data-op': 'rev' }, h('header', { class: 'top' }, backButton(), h('h1', null, t ? 'Edit topic' : 'Add topic'), h('i')),
+  const el = h('main', { class: 'setup edit', 'data-op': 'rev' }, h('header', { class: 'top deep' }, h('h1', null, t ? 'Edit topic' : 'Add topic')),
     h('form', { class: 'edit-form', novalidate: true, on: { submit: (e) => { e.preventDefault(); if (save()) { back(); if (t || remindersReady()) toast(t ? 'Changes saved' : 'Topic saved'); else toast('Topic saved. Reminders are blocked.', { label: 'Allow', run: () => window.Shell!.fix('notify') }, 9000); } } } },
       field('Subject', subject, subjectChips), field('Chapter (optional)', chapter, chapterChips), field('Topic or lecture (optional)', name), field('Date completed (Day 0)', date, hint), field('Notes (optional)', notes), error,
       h('div', { class: 'edit-acts' }, pressable(h('button', { class: 'cta', type: 'submit' }, t ? 'Save changes' : 'Save topic')),
         !t && pressable(h('button', { class: 'cta quiet', on: { click: () => { if (!save()) return; toast(`${name.value.trim() || chapter.value.trim() || subject.value.trim()} saved`); name.value = ''; notes.value = ''; redraw(); name.focus(); } } }, 'Save & add another')))));
-  return { el, enter: () => { if (!t) (subject.value ? name : subject).focus({ preventScroll: true }); } };
+  return { el, nav: { back: true, title: t ? 'Edit topic' : 'Add topic' }, enter: () => { if (!t) (subject.value ? name : subject).focus({ preventScroll: true }); } };
 }

@@ -401,6 +401,11 @@ final class Pdf {
       for (PDPage p : doc.getPages()) old.add(p);
       Set<Integer> used = new HashSet<>();
       PDPage before = null;
+      // Pages that were moved: what a page takes over from its place in the tree is written onto the page itself, then the tree is laid out anew.
+      List<PDPage> order = new ArrayList<>();
+      boolean moved = false;
+      for (int i = 0, last = -1; i < pages.length(); i++) { int src = pages.getJSONObject(i).getInt("src"); if (src >= 0) { moved |= src < last; last = src; } }
+      if (moved) for (PDPage p : old) { if (p.getResources() != null) p.setResources(p.getResources()); PDRectangle m = p.getMediaBox(), crop = p.getCropBox(); int turn = p.getRotation(); p.setMediaBox(m); p.setCropBox(crop); p.setRotation(turn); }
       for (int i = 0; i < pages.length(); i++) {
         JSONObject o = pages.getJSONObject(i);
         int src = o.getInt("src");
@@ -408,14 +413,17 @@ final class Pdf {
         if (src >= 0) { page = old.get(src); used.add(src); }
         else {
           page = new PDPage(new PDRectangle((float) o.getDouble("w"), (float) o.getDouble("h")));
-          if (before != null) doc.getPages().insertAfter(page, before); else doc.getPages().insertBefore(page, doc.getPage(0));
+          if (!moved) if (before != null) doc.getPages().insertAfter(page, before); else doc.getPages().insertBefore(page, doc.getPage(0));
         }
         before = page;
+        order.add(page);
         JSONArray items = o.getJSONArray("items");
         if (items.length() > 0) draw(doc, page, o, items, i, places, letters, layers, pictures, d);
         if (i % 10 == 9 && !job.optBoolean("quiet")) tell("busy", "Saving", (i + 1) * 100 / pages.length() + "%");
       }
-      for (int i = 0; i < old.size(); i++) if (!used.contains(i)) doc.getPages().remove(old.get(i));
+      if (moved) { com.tom_roush.pdfbox.cos.COSDictionary root = doc.getPages().getCOSObject(); root.setItem(com.tom_roush.pdfbox.cos.COSName.KIDS, new com.tom_roush.pdfbox.cos.COSArray()); root.setInt(com.tom_roush.pdfbox.cos.COSName.COUNT, 0); }
+      else for (int i = 0; i < old.size(); i++) if (!used.contains(i)) doc.getPages().remove(old.get(i));
+      if (moved) for (PDPage p : order) doc.getPages().add(p);
       File part = new File(to.getPath() + ".part");
       doc.save(part);
       if (!part.renameTo(to)) throw new IOException("rename");

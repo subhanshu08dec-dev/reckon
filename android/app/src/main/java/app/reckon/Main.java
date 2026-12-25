@@ -117,6 +117,8 @@ public class Main extends Activity {
     root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     if (bar != null) {
       if (bar.getParent() == null) root.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+      if (bar.crown.getParent() == null) root.addView(bar.crown, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+      bar.crown.bringToFront();
       bar.bringToFront();
       bar.over(web);
     }
@@ -202,6 +204,11 @@ public class Main extends Activity {
     @JavascriptInterface public int build() { return BuildConfig.VERSION_CODE; }
     @JavascriptInterface public boolean glass() { return bar != null; }
     @JavascriptInterface public void bar(int tab, boolean dark, boolean covered) { runOnUiThread(() -> { if (bar != null) bar.state(tab, dark, covered); }); }
+    /* The glass at the top, see Crown.java and src/ui/nav.ts */
+    @JavascriptInterface public void crown(String wish) { runOnUiThread(() -> { if (bar != null) bar.crown.set(wish); }); }
+    @JavascriptInterface public void crownTitle(boolean show) { runOnUiThread(() -> { if (bar != null) bar.crown.title(show); }); }
+    @JavascriptInterface public void crownClear(boolean yes) { runOnUiThread(() -> { if (bar != null) bar.crown.clear(yes); }); }
+    @JavascriptInterface public void crownTouch(String id) { runOnUiThread(() -> { if (bar != null) bar.crown.touch(id); }); }
     @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
     @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
     @JavascriptInterface public void timer(double at) { Reminders.timer(Main.this, (long) at); }

@@ -30,6 +30,6 @@ export function exploreScreen(): Screen {
     h('span', { class: 'feature-text' }, h('b', null, 'Focus'), h('small', null, focus.live ? `${focus.live.kind === 'study' ? 'Study' : 'Practice'} timer is ${focus.live.since ? 'running' : 'paused'}` : ms ? `${hm(ms)} today` : 'Time your study, build a streak and focus with friends')),
     new Bead('calm').el), { grow: 1.02 });
   const places = SCENES.map((s) => pressable(h('button', { class: `place place-${s.id}`, on: { click: () => push({ name: 'relax', scene: s.id }) } }, icon(s.id), h('span', null, h('b', null, s.name), h('small', null, s.about))), { grow: 1.03 }));
-  return { enter: () => { clearTimeout(soon); soon = window.setTimeout(light, 380); }, leave: () => { clearTimeout(soon); fire?.stop(); }, el: h('main', { class: 'page explore' }, h('header', { class: 'top' }, h('h1', null, 'Explore')), focusCard, h('div', { class: 'duos' }, revise, pdf),
+  return { nav: { title: 'Explore' }, enter: () => { clearTimeout(soon); soon = window.setTimeout(light, 380); }, leave: () => { clearTimeout(soon); fire?.stop(); }, el: h('main', { class: 'page explore' }, h('header', { class: 'top' }, h('h1', null, 'Explore')), focusCard, h('div', { class: 'duos' }, revise, pdf),
     h('section', { 'aria-label': 'Relax' }, h('h2', { class: 'explore-h' }, 'Relax'), h('p', { class: 'explore-p' }, 'Pick a place, set a timer and take a break.'), h('div', { class: 'places' }, places))) };
 }

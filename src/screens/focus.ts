@@ -1,7 +1,8 @@
 import { addDays, dayKey, monthGrid, toDate, weekday, type DayKey } from '../core/dates.ts';
 import * as F from '../core/focus.ts';
 import { currentStreak, longestStreak } from '../core/progress.ts';
-import { back, type Screen } from '../router.ts';
+import { push, type Screen } from '../router.ts';
+import { keepAwake } from '../services/ambience.ts';
 import { feedback } from '../services/feedback.ts';
 import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
@@ -13,9 +14,7 @@ import { Fuse } from '../ui/fuse.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, burst } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
-import { Roll } from '../ui/roll.ts';
 import { openSheet, toast } from '../ui/sheet.ts';
-import { Tube } from '../ui/tube.ts';
 import { longDay } from '../ui/week.ts';
 import { friendsView } from './friends.ts';
 
@@ -30,8 +29,11 @@ export const KIND_ICON = { study: 'book', practice: 'pencil' } as const;
 export interface View { el: HTMLElement[]; tick?: () => void; stop?: () => void }
 
 /** The length that was set last, in minutes. 0 is no limit. */
+/** Opens Focus on the page with friends. */
+export function showFriends(): void { kept.view = 2; push({ name: 'focus' }); }
+export const keepLength = (m: number): void => { try { localStorage.setItem(LENGTH, String(m)); } catch { /* storage is blocked */ } };
 const LENGTH = 'reckon.fuse', LENGTHS = [0, 25, 45, 60, 90];
-const readLength = (): number => { try { return Math.min(180, Math.max(0, Math.round(Number(localStorage.getItem(LENGTH))) || 0)); } catch { return 0; } };
+export const readLength = (): number => { try { return Math.min(180, Math.max(0, Math.round(Number(localStorage.getItem(LENGTH))) || 0)); } catch { return 0; } };
 const kept = { view: 0, kind: 'study' as F.Kind, heat: 0 };
 const today = (): DayKey => dayKey(new Date());
 const two = (n: number): string => String(n).padStart(2, '0');
@@ -61,21 +63,12 @@ export function focusScreen(): Screen {
   const pick = words(['Timer', 'Progress', 'Friends'], kept.view, (i) => { kept.view = i; show(); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'none' }); }, 'focus-nav');
   show();
   const beat = window.setInterval(() => view.tick?.(), 250);
+  if (store.data.settings.focusAwake) keepAwake(true);
   return {
-    el: h('main', { class: 'focus' }, h('header', { class: 'focus-top' }, h('button', { class: 'bare', 'aria-label': 'Back', on: { click: back } }, icon('back')), pick, h('button', { class: 'bare', 'aria-label': 'Daily goals', on: { click: openGoals } }, icon('settings'))), hold),
-    leave: () => { clearInterval(beat); view.stop?.(); },
+    el: h('main', { class: 'focus' }, h('header', { class: 'focus-top' }, pick), hold),
+    nav: { back: true, actions: [{ label: 'Focus settings', icon: 'settings', run: () => push({ name: 'prefs', page: 'focus' }) }] },
+    leave: () => { keepAwake(false); clearInterval(beat); view.stop?.(); },
   };
-}
-
-function openGoals(): void {
-  const goals = { ...store.data.focus.goals };
-  const row = (k: F.Kind): HTMLElement => {
-    const roll = new Roll(F.mins(goals[k]), 'num');
-    return h('div', { class: 'goal-set', 'data-kind': k }, h('p', null, h('i', { class: 'kind-dot' }, icon(KIND_ICON[k])), h('b', null, KIND_NAME[k]), roll.el),
-      new Tube({ value: goals[k], tint: true, input: { label: `${KIND_NAME[k]} goal`, min: 15, max: 720, step: 15, text: (v) => F.mins(v), onInput: (v) => { goals[k] = v; roll.set(F.mins(v)); } } }).el);
-  };
-  openSheet('Daily goals', (close) => [row('study'), row('practice'), h('p', { class: 'sheet-text' }, 'A day is complete when both goals are met. Earlier days keep the goals they had.'),
-    pressable(h('button', { class: 'cta', on: { click: () => { focus.setGoals(goals); close(); toast('Goals saved'); } } }, 'Save goals'), { grow: 1.02 })]);
 }
 
 // ---- Timer ----
@@ -137,7 +130,7 @@ function timerView(): View {
   function startText(): void { go.replaceChildren(`Start ${KIND_NAME[kind].toLowerCase()}${length ? ` for ${F.mins(length)}` : ''}`); }
   function setLength(m: number): void {
     length = m;
-    try { localStorage.setItem(LENGTH, String(m)); } catch { /* storage is blocked */ }
+    keepLength(m);
     picks.forEach((b, i) => b.setAttribute('aria-pressed', String(LENGTHS[i] === m)));
     startText();
   }

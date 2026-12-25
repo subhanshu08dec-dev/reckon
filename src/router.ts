@@ -2,11 +2,13 @@ import { isOp } from './app.ts';
 import type { Op } from './core/types.ts';
 import { isScene, type SceneId } from './core/scenes.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
+import type { NavSpec } from './ui/nav.ts';
 
 export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'pdf'; id?: string } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'pdf'; id?: string } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'prefs'; page: string } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
+  /** The glass at the top. Screens without it have a top of their own. */ nav?: NavSpec;
   /** Runs once the screen is on the page. */ enter?: () => void;
   leave?: () => void;
   /** Return true to keep the screen open when the phone's back button is used. */ back?: () => boolean;
@@ -18,7 +20,7 @@ export const TABS: Tab[] = ['home', 'explore', 'streak', 'stats', 'settings'];
 const host = document.getElementById('screen')!;
 const root = document.documentElement;
 let build: (route: Route) => Screen;
-let onChange: (route: Route) => void;
+let onChange: (route: Route, screen: Screen) => void;
 let screen: Screen | null = null;
 let entry: Entry = { route: { name: 'home' }, depth: 0 };
 /** Some previews forbid history. Then the app navigates by itself and only the phone's back button is lost. */
@@ -39,13 +41,14 @@ function stepped(): void {
   if (tab) openTab(tab);
 }
 
-const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'pdf' && r.id ? `#/pdf/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
+const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'prefs' ? `#/settings/${r.page}` : r.name === 'pdf' && r.id ? `#/pdf/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
 function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
   if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
   if (name === 'revise' || name === 'focus') return { name };
+  if (name === 'settings' && op) return { name: 'prefs', page: op };
   if (name === 'pdf') return { name, id: op || undefined };
   if (name === 'relax') return { name, scene: isScene(op) ? op : undefined };
   return { name: TABS.includes(name as Tab) ? (name as Tab) : 'home' };
@@ -86,7 +89,7 @@ function show(move: Move, shared?: Shared): void {
     host.replaceChildren(screen.el);
     host.scrollTop = 0;
     root.dataset.screen = entry.route.name;
-    onChange(entry.route);
+    onChange(entry.route, screen);
   };
   if (move === 'tab' && !reducedMotion() && !document.hidden) {
     fadeThrough(swap);
@@ -114,7 +117,7 @@ export function push(route: Route, shared?: Shared): void { entry = { route, dep
 export function replace(route: Route, move: Move = 'fade'): void { entry = { route, depth: entry.depth }; save('replaceState'); show(move); }
 export function back(): void { if (locked) { entry.depth = 0; replace({ name: 'home' }, 'pop'); } else if (entry.depth > 0) step(-1); else if (entry.route.name !== 'home') replace({ name: 'home' }, 'pop'); }
 /** Draws the current screen again after its data changed underneath it. */
-export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); host.scrollTop = top; screen.enter?.(); }
+export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); host.scrollTop = top; onChange(entry.route, screen); screen.enter?.(); }
 export function home(): void { if (entry.depth > 0 && !locked) step(-entry.depth); else replace({ name: 'home' }, 'pop'); }
 export function openTab(name: Tab): void {
   if (stepping) { next = name; return; }
@@ -138,7 +141,7 @@ export function start(makeScreen: typeof build, changed: typeof onChange, resume
   screen = build(entry.route);
   host.replaceChildren(screen.el);
   root.dataset.screen = entry.route.name;
-  onChange(entry.route);
+  onChange(entry.route, screen);
   screen.enter?.();
 
   addEventListener('popstate', (e: PopStateEvent) => {

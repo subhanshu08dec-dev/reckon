@@ -1,6 +1,6 @@
 {
   "name": "reckon",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "description": "Mental calculation practice. Installable, works offline.",
   "private": true,
   "type": "module",
