@@ -1,5 +1,6 @@
 import * as F from '../core/focus.ts';
 import { dayKey } from '../core/dates.ts';
+import { feedback } from './feedback.ts';
 import { store } from './store.ts';
 
 /**
@@ -38,9 +39,12 @@ function takeOver(): void {
 export const focus = {
   get live(): F.Live | null { return live; },
   days: (now = Date.now()): F.Focus['days'] => F.daysNow(store.data.focus, live, now),
-  start(kind: F.Kind): void { const now = Date.now(); if (!live) save({ id: now, kind, parts: [], since: now }); },
+  /** `minutes` 0 has no end. */
+  start(kind: F.Kind, minutes = 0): void { const now = Date.now(); if (!live) save({ id: now, kind, parts: [], since: now, ...(minutes ? { target: minutes * 60_000 } : {}) }); },
+  /** Goes on for longer after the time was up. */
+  extend(minutes: number): void { if (live?.target) save({ ...F.pauseLive(live, Date.now()), target: live.target + minutes * 60_000, since: Date.now() }); },
   pause(): void { if (live?.since) save(F.pauseLive(live, Date.now())); },
-  resume(): void { if (live && !live.since) save({ ...live, since: Date.now() }); },
+  resume(): void { if (live && !live.since && !F.isOver(live, Date.now())) save({ ...live, since: Date.now() }); },
   /** Saves the session and returns how to take that back. */
   finish(): (() => void) | null {
     if (!live) return null;
@@ -55,7 +59,9 @@ export const focus = {
   subscribe(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
 };
 
-export function startFocus(): void {
+/** `up` is told when a session reaches its end while the app is in view. When it is not, Android rings (Focus.java). */
+export function startFocus(up: (l: F.Live) => void): void {
+  setInterval(() => { if (!live?.since || document.hidden || !F.isOver(live, Date.now())) return; focus.pause(); feedback.ring(); up(live); }, 500);
   takeOver();
   if (live) handOver();
   window.__focus = takeOver;

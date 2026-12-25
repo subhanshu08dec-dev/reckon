@@ -2,6 +2,14 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.13.0
+
+- Set how long you want to focus. Pull the fuse under the match, or tap 25, 45, 60 or 90 minutes.
+- Once you start, the fuse burns down to zero and he tells you when it ends.
+- When the time is up your phone rings, even with the app closed. Save the session or add 5 more minutes.
+- The floating widget and the notification count down too.
+- No limit works as before.
+
 ## 1.12.0
 
 - Remove the background of any picture, right in the PDF editor. Tap a picture, then Cut out.

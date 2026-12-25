@@ -2,7 +2,7 @@ import './styles/index.ts';
 import { flow } from './app.ts';
 import { recordRound, summarise } from './core/progress.ts';
 import type { Answered } from './core/types.ts';
-import { openTab, refresh, start, TABS, type Route, type Screen, type Tab } from './router.ts';
+import { openTab, refresh, start, TABS, type Route, type Screen, type Tab, push } from './router.ts';
 import { celebrateScreen } from './screens/celebrate.ts';
 import { exploreScreen } from './screens/explore.ts';
 import { relaxScreen } from './screens/relax.ts';
@@ -20,6 +20,7 @@ import { setupScreen } from './screens/setup.ts';
 import { statsScreen } from './screens/stats.ts';
 import { streakScreen } from './screens/streak.ts';
 import { feedback } from './services/feedback.ts';
+import { hm } from './core/focus.ts';
 import { startFocus } from './services/focus.ts';
 import { wasOpen } from './services/pdf.ts';
 import { startFriends } from './services/friends.ts';
@@ -127,7 +128,7 @@ document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.ca
 addEventListener('pointerdown', () => { feedback.unlock(); keepData(); }, { once: true });
 followPhone();
 startRevision();
-startFocus();
+startFocus((l) => { if (document.documentElement.dataset.screen !== 'focus') toast(`Time’s up: ${hm(l.target ?? 0)} of ${l.kind} done`, { label: 'Open', run: () => push({ name: 'focus' }) }, 12_000); });
 // Follow the phone's dark mode once by default. The switch in Settings still decides after that.
 if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.settings, lookSet: true, autoTheme: true } });
 const pdf = wasOpen();

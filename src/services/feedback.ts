@@ -73,6 +73,8 @@ export const feedback = {
   wrong: (): void => { tone(196, 0, 0.2, 0.2, 'triangle', 130); buzz([18, 50, 28]); },
   collect: (i: number): void => { tone(note(SCALE[i % SCALE.length]), 0, 0.12, 0.11); buzz(5); },
   finish: (): void => { [0, 4, 7, 12].forEach((s, i) => tone(note(s), i * 0.07, 0.5, 0.14)); buzz([14, 60, 30]); },
+  /** The time is up. */
+  ring: (): void => { for (let k = 0; k < 3; k++) [0, 7, 12].forEach((s, i) => tone(note(s), k * 0.62 + i * 0.1, 0.55, 0.2)); buzz([120, 90, 120, 260, 120, 90, 120]); },
   leap: (): void => { whoosh(0, 0.5, 0.16); buzz(10); },
   land: (): void => { tone(92, 0, 0.35, 0.4, 'sine', 48); whoosh(0, 0.7, 0.2); [0, 7, 12, 16].forEach((s, i) => tone(note(s - 12), 0.05 + i * 0.05, 0.8, 0.12)); buzz([40, 40, 20]); },
 };

@@ -9,6 +9,7 @@ import { Bead } from '../ui/bead.ts';
 import { curve } from '../ui/chart.ts';
 import { h, percent, plural, svg } from '../ui/dom.ts';
 import { Fire } from '../ui/fire.ts';
+import { Fuse } from '../ui/fuse.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, burst } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
@@ -28,6 +29,9 @@ export const KIND_ICON = { study: 'book', practice: 'pencil' } as const;
 /** What a screen part needs while it is shown. */
 export interface View { el: HTMLElement[]; tick?: () => void; stop?: () => void }
 
+/** The length that was set last, in minutes. 0 is no limit. */
+const LENGTH = 'reckon.fuse', LENGTHS = [0, 25, 45, 60, 90];
+const readLength = (): number => { try { return Math.min(180, Math.max(0, Math.round(Number(localStorage.getItem(LENGTH))) || 0)); } catch { return 0; } };
 const kept = { view: 0, kind: 'study' as F.Kind, heat: 0 };
 const today = (): DayKey => dayKey(new Date());
 const two = (n: number): string => String(n).padStart(2, '0');
@@ -107,13 +111,15 @@ class Dial {
 
 function timerView(): View {
   if (focus.live) kept.kind = focus.live.kind;
-  let kind = kept.kind, won = false;
+  let kind = kept.kind, won = false, length = readLength();
   const bead = new Bead('calm'), dial = new Dial(), fire = new Fire({ x: 0.5, y: 0.585, radius: 0.108 }, kind, 0);
   const time = h('div', { class: 'figures', role: 'timer' }), say = h('b'), next = h('span', { class: 'num' }), line = h('p', { class: 'focus-say' }, say, next);
   const go = pressable(h('button', { class: 'ignite', on: { click: begin } }), { grow: 1.03 });
-  const hold = pressable(h('button', { class: 'hold', on: { click: () => { feedback.tap(); if (focus.live?.since) focus.pause(); else { focus.resume(); fire.flare(); offerBubble(); } } } }), { grow: 1.04 });
+  const hold = pressable(h('button', { class: 'hold', on: { click: () => { if (over()) { finish(); return; } feedback.tap(); if (focus.live?.since) focus.pause(); else { focus.resume(); fire.flare(); offerBubble(); } } } }), { grow: 1.04 });
+  const right = pressable(h('button', { class: 'side-act', on: { click: () => { if (over()) { feedback.leap(); focus.extend(5); fire.flare(); } else finish(); } } }), { grow: 1.08 });
   const run = h('div', { class: 'focus-controls' }, pressable(h('button', { class: 'side-act', 'aria-label': 'Delete this session', on: { click: askDrop } }, icon('trash'), h('span', null, 'Delete')), { grow: 1.08 }), hold,
-    pressable(h('button', { class: 'side-act', 'aria-label': 'Finish and save', on: { click: finish } }, icon('check'), h('span', null, 'Save')), { grow: 1.08 }));
+    right);
+  const fuse = new Fuse(length, setLength), picks = LENGTHS.map((m) => h('button', { on: { click: () => fuse.to(m) } }, m ? `${m}m` : 'No limit')), fuseBox = h('section', { class: 'fuse-box' }, fuse.el, h('div', { class: 'words fuse-words', role: 'group', 'aria-label': 'Usual lengths' }, picks));
   const stage = h('section', { class: 'hearth' }, h('i', { class: 'hearth-floor' }), fire.el, dial.el, h('button', { class: 'hearth-bead', 'aria-label': 'Poke him', on: { click: () => { bead.hop(14); fire.flare(); feedback.tap(); } } }, bead.el), time, line);
 
   const lanes = F.KINDS.map((k) => {
@@ -121,11 +127,20 @@ function timerView(): View {
     const el = pressable(h('button', { class: 'lane goal-card', 'data-kind': k, on: { click: () => choose(k) } }, h('span', { class: 'lane-top' }, h('span', { class: 'lane-name' }, KIND_NAME[k]), done, of), bar), { grow: 1.02 });
     return { k, el, draw: (d: F.FocusDay): void => { const full = d[k] >= d.goals[k] * 60_000; done.textContent = F.hm(d[k]); of.textContent = full ? 'goal reached' : `of ${F.mins(d.goals[k])}`; bar.style.setProperty('--p', percent(Math.min(1, d[k] / (d.goals[k] * 60_000 || 1)))); el.classList.toggle('is-done', full); } };
   });
-  const list = h('div'), wrap = h('div', { class: 'burn' }, stage, h('div', { class: 'focus-acts' }, go, run), h('div', { class: 'lanes' }, lanes.map((l) => l.el)), list);
+  const list = h('div'), wrap = h('div', { class: 'burn' }, stage, fuseBox, h('div', { class: 'focus-acts' }, go, run), h('div', { class: 'lanes' }, lanes.map((l) => l.el)), list);
   const off = focus.subscribe(state);
-  state(); won = reached();
+  state(); won = reached(); setLength(length);
 
-  return { el: [wrap], tick, stop: () => { off(); fire.stop(); } };
+  return { el: [wrap], tick, stop: () => { off(); fire.stop(); fuse.end(); } };
+
+  function over(): boolean { return !!focus.live && F.isOver(focus.live, Date.now()); }
+  function startText(): void { go.replaceChildren(`Start ${KIND_NAME[kind].toLowerCase()}${length ? ` for ${F.mins(length)}` : ''}`); }
+  function setLength(m: number): void {
+    length = m;
+    try { localStorage.setItem(LENGTH, String(m)); } catch { /* storage is blocked */ }
+    picks.forEach((b, i) => b.setAttribute('aria-pressed', String(LENGTHS[i] === m)));
+    startText();
+  }
 
   function day(): F.FocusDay { return focus.days()[today()] ?? F.focusDay(store.data.focus, today()); }
   function reached(): boolean { const d = day(); return d[kind] >= d.goals[kind] * 60_000; }
@@ -137,21 +152,29 @@ function timerView(): View {
   }
   /** Everything that changes when a session starts, pauses or ends. */
   function state(): void {
-    const l = focus.live, now = l ? (l.since ? 'running' : 'paused') : 'ready';
+    const l = focus.live, up = over(), now = l ? (up ? 'over' : l.since ? 'running' : 'paused') : 'ready';
     if (l && l.kind !== kind) kind = kept.kind = l.kind;
+    const was = wrap.dataset.state;
     wrap.dataset.state = now; wrap.dataset.kind = kind;
-    bead.mood(now === 'running' ? 'calm' : now === 'paused' ? 'asleep' : reached() ? 'happy' : 'calm');
-    go.replaceChildren(`Start ${KIND_NAME[kind].toLowerCase()}`);
+    fuseBox.hidden = !!l && !l.target; fuseBox.classList.toggle('lit', !!l);
+    if (kind === 'study') fuse.tint('#a62bff', '#ff5ce1', '#ffd9f8'); else fuse.tint('#ff4a0f', '#ffb01f', '#fff1c4');
+    if (!l) fuse.ready(length);
+    if (up && was === 'running') { bead.hop(30); fire.flare(); }
+    bead.mood(up ? 'proud' : now === 'running' ? 'calm' : now === 'paused' ? 'asleep' : reached() ? 'happy' : 'calm');
+    startText();
     go.hidden = !!l; run.hidden = !l;
-    hold.replaceChildren(icon(now === 'paused' ? 'play' : 'pause'), now === 'paused' ? 'Continue' : 'Pause');
+    if (up) hold.replaceChildren(icon('check'), `Save ${F.hm(l!.target!)}`); else hold.replaceChildren(icon(now === 'paused' ? 'play' : 'pause'), now === 'paused' ? 'Continue' : 'Pause');
+    right.replaceChildren(icon(up ? 'plus' : 'check'), h('span', null, up ? '5 more' : 'Save')); right.setAttribute('aria-label', up ? 'Five more minutes' : 'Finish and save');
     for (const x of lanes) x.el.setAttribute('aria-pressed', String(x.k === kind));
     sessions(); tick();
   }
   function tick(): void {
-    const l = focus.live, ms = l ? F.liveMs(l, Date.now()) : 0, d = day(), share = Math.min(1, d[kind] / (d.goals[kind] * 60_000 || 1)), hot = F.stageOf(ms);
-    setFigures(time, l ? digits(ms) : plain(d[kind]));
-    time.classList.toggle('long', !!l && ms >= 3_600_000);
-    const [a, b] = !l ? [reached() ? 'Goal reached' : `of ${F.mins(d.goals[kind])} today`, ''] : !l.since ? ['Paused', 'He keeps the embers warm'] : [hot.name, hot.next ? `${hot.next} in ${hot.left} min` : 'As hot as it gets'];
+    const l = focus.live;
+    const ms = l ? F.liveMs(l, Date.now()) : 0, left = l?.target ? l.target - ms : 0, face = l?.target ? Math.ceil(left / 1000) * 1000 : ms, d = day(), share = Math.min(1, d[kind] / (d.goals[kind] * 60_000 || 1)), hot = F.stageOf(ms);
+    setFigures(time, l ? digits(face) : plain(d[kind]));
+    time.classList.toggle('long', !!l && face >= 3_600_000);
+    if (l?.target) fuse.burn(left / 60_000, !!l.since);
+    const [a, b] = l && over() ? ['Time’s up', `${F.hm(l.target!)} of ${KIND_NAME[l.kind].toLowerCase()} done`] : !l ? [reached() ? 'Goal reached' : `of ${F.mins(d.goals[kind])} today`, ''] : !l.since ? ['Paused', 'He keeps the embers warm'] : l.target ? [hot.name, `Ends at ${clockTime.format(new Date(Date.now() + left))}`] : [hot.name, hot.next ? `${hot.next} in ${hot.left} min` : 'As hot as it gets'];
     if (say.textContent !== a) say.textContent = a;
     if (next.textContent !== b) next.textContent = b;
     dial.set(share, d.goals[kind]);
@@ -166,7 +189,7 @@ function timerView(): View {
       toast(d.done ? 'Both goals reached. This day is complete.' : `${KIND_NAME[kind]} goal reached for today`);
     }
   }
-  function begin(): void { feedback.leap(); focus.start(kind); bead.hop(22); fire.flare(); offerBubble(); }
+  function begin(): void { feedback.leap(); focus.start(kind, length); bead.hop(22); fire.flare(); offerBubble(); }
   function finish(): void {
     const l = focus.live;
     if (!l) return;

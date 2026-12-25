@@ -255,9 +255,9 @@ final class Bubble extends View {
     c.restore();
     // what, how long, how far
     small.setTextSize(11.5f * d); small.setColor(n.on ? mix(FIRE[k][2], 0xFFFFFFFF, 0.35f) : 0xFFC9C5D2); small.setAlpha(a);
-    c.drawText(n.on ? n.name() : n.name() + ", paused", x, cy - 16 * d, small);
+    c.drawText(n.on ? n.name() : n.name() + (n.over() ? ": time\u2019s up" : ", paused"), x, cy - 16 * d, small);
     text.setTextAlign(Paint.Align.LEFT); text.setTextSize(24 * d); text.setColor(0xFFFFFFFF); text.setAlpha(a);
-    figures(c, Focus.time(n.ms), x, cy + 7.5f * d);
+    figures(c, Focus.time(n.face()), x, cy + 7.5f * d);
     int marks = 21, lit = Math.max(1, Math.round(n.share() * marks));
     line.setStrokeWidth(2.2f * d);
     for (int i = 0; i < marks; i++) {

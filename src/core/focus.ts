@@ -6,7 +6,7 @@ export const KINDS: Kind[] = ['study', 'practice'];
 /** Minutes a day. */
 export type Goals = Record<Kind, number>;
 /** A session that is going on. `since` is when it last started running, 0 while it is paused. Android changes the same record from the bubble. */
-export interface Live { id: number; kind: Kind; parts: [from: number, to: number][]; since: number }
+export interface Live { id: number; kind: Kind; parts: [from: number, to: number][]; since: number; /** Ends by itself after this many ms of focus. Without it, it goes on until it is stopped. */ target?: number }
 export interface FocusSession { id: number; kind: Kind; /** Focused time by day, because a session can cross midnight. */ by: Record<DayKey, number> }
 /** Times in ms. The goals are kept with the day, so changing them later never rewrites the past. */
 export interface FocusDay { study: number; practice: number; goals: Goals; done: boolean }
@@ -15,8 +15,11 @@ export interface Focus { goals: Goals; days: Record<DayKey, FocusDay>; sessions:
 const MINUTE = 60_000, KEEP = 500;
 export const emptyFocus = (): Focus => ({ goals: { study: 300, practice: 180 }, days: {}, sessions: [] });
 
-export const pauseLive = (l: Live, now: number): Live => (l.since ? { ...l, parts: [...l.parts, [l.since, Math.max(l.since, now)]], since: 0 } : l);
-export const liveMs = (l: Live, now: number): number => pauseLive(l, now).parts.reduce((t, [a, b]) => t + (b - a), 0);
+const before = (l: Live): number => l.parts.reduce((t, [a, b]) => t + (b - a), 0);
+/** A session with an end never counts past it, however late it is looked at. */
+export const pauseLive = (l: Live, now: number): Live => (l.since ? { ...l, parts: [...l.parts, [l.since, Math.max(l.since, l.target ? Math.min(now, l.since + l.target - before(l)) : now)]], since: 0 } : l);
+export const isOver = (l: Live, now: number): boolean => !!l.target && liveMs(l, now) >= l.target;
+export const liveMs = (l: Live, now: number): number => before(pauseLive(l, now));
 export function byDay(l: Live, now: number): Record<DayKey, number> {
   const out: Record<DayKey, number> = {};
   for (const [from, to] of pauseLive(l, now).parts) for (let at = from; at < to;) {
@@ -103,7 +106,8 @@ export function readLive(raw: string | null | undefined): Live | null {
   try {
     const v: unknown = raw && JSON.parse(raw);
     if (!isRecord(v) || typeof v.id !== 'number' || !KINDS.includes(v.kind as Kind) || typeof v.since !== 'number' || !Array.isArray(v.parts)) return null;
-    return { id: v.id, kind: v.kind as Kind, since: v.since, parts: v.parts.filter((p): p is [number, number] => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && p[1] >= p[0]) };
+    const target = amount(v.target, 864e5);
+    return { id: v.id, kind: v.kind as Kind, since: v.since, ...(target ? { target } : {}), parts: v.parts.filter((p): p is [number, number] => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && p[1] >= p[0]) };
   } catch { return null; }
 }
 

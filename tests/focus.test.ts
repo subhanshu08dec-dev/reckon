@@ -57,3 +57,10 @@ test('a topic needs no lecture name', () => {
   assert.equal(t.name, 'Optics'); assert.equal(contextLine(t), 'Physics'); assert.equal(isStandIn(t), true);
   assert.equal(addTopic(r, { ...draft, chapter: '' }, '2026-12-24', 1).topics[1].name, 'Physics');
 });
+test('a session with a length stops there, however late it is looked at', () => {
+  const l: F.Live = { id: 1, kind: 'study', parts: [[1000, 61_000]], since: 100_000, target: 25 * 60_000 };
+  assert.equal(F.isOver(l, 200_000), false); assert.equal(F.liveMs(l, 200_000), 160_000);
+  assert.equal(F.liveMs(l, 9e8), 25 * 60_000); assert.equal(F.isOver(l, 9e8), true);
+  const p = F.pauseLive(l, 9e8); assert.equal(p.parts[1][1], 100_000 + 24 * 60_000); assert.equal(F.isOver(p, 9e9), true);
+  assert.equal(F.readLive(JSON.stringify(l))!.target, 25 * 60_000); assert.equal('target' in F.readLive(JSON.stringify({ ...l, target: -4 }))!, false);
+});

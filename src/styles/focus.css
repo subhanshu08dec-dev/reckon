@@ -149,3 +149,21 @@ html[data-screen='focus'] .room { background: #08070b; } html[data-screen='focus
   .kind-dot { background: var(--mid); }
 }
 html[data-screen='focus'] .toast { top: calc(var(--safe-top) + 64px); }
+
+/* ---- The fuse: how long to focus ---- */
+.fuse-box { margin: 0 -18px 12px; transition: opacity .3s; } .fuse-box[hidden] { display: none; }
+.fuse { position: relative; height: 136px; touch-action: pan-y; cursor: grab; outline: none; -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+.fuse canvas { position: absolute; left: 0; top: 44px; width: 100%; height: 92px; pointer-events: none; }
+.match-stick { position: absolute; left: 50%; top: 30px; width: 5px; height: 92px; margin-left: -2.5px; border-radius: 1px 1px 2px 2px; background: linear-gradient(90deg, #ffe7bd, #e2b272 55%, #a8743b); box-shadow: 0 0 0 3px #08070b; pointer-events: none; transition: background .4s; }
+.match-head { position: absolute; left: 50%; top: 6px; min-width: 62px; height: 36px; padding: 0 14px; translate: -50% 0; display: grid; place-items: center; border-radius: 18px; font: 700 18px/1 'Inter Display', Inter, sans-serif; letter-spacing: -.02em; color: #fff; background: #2b2933; pointer-events: none; transition: background .35s, box-shadow .35s, scale .25s cubic-bezier(.3, 1.6, .5, 1); }
+.is-set .match-head { background: linear-gradient(180deg, color-mix(in srgb, var(--mid) 82%, #fff), var(--mid) 50%, color-mix(in srgb, var(--mid) 66%, #000)); box-shadow: 0 6px 24px -6px var(--mid); }
+[data-kind='practice'] .is-set .match-head { background: linear-gradient(180deg, #ee5a20, #cf3a05 55%, #9c2500); }
+.fuse.pulled .match-head { scale: 1.12; } .fuse:focus-visible .match-head { outline: 2px solid #fff; outline-offset: 3px; }
+.match-head .mini-fire { display: none; } .match-head .roll { position: relative; z-index: 1; }
+.burns .match-stick { box-shadow: none; clip-path: inset(0 0 58px 0); } .burns:not(.glows) .match-stick { clip-path: none; }
+.burns .match-stick { background: linear-gradient(180deg, #a8743b, #3a2a1c 60%, #17120e); }
+.fuse.burns { cursor: default; }
+.fuse-words { justify-content: center; gap: 22px; } .fuse-words button { font-size: 16px; }
+.fuse-box.lit .fuse-words { display: none; }
+.burn[data-state='ready'] .hearth { height: 398px; }
+.burn[data-state='over'] .hearth > .figures { opacity: 1; } .burn[data-state='over'] .hearth-bead { animation: hum 1.1s ease-in-out infinite; }
