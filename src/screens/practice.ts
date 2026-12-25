@@ -155,7 +155,7 @@ export function practiceScreen(): Screen {
     if (!n) { leaving = true; back(); return; }
     const pausedAt = performance.now();
     sheet = openSheet('Stop this round?', (close) => [
-      h('p', { class: 'sheet-text' }, `${plural(n, 'answer')} will be saved. Only finished rounds count towards your streak.`),
+      h('p', { class: 'sheet-text' }, `${plural(n, 'answer')} will be saved and count towards today’s goal.`),
       pressable(h('button', { class: 'cta', on: { click: close } }, 'Keep going')),
       pressable(h('button', { class: 'cta quiet', on: { click: () => { leaving = true; over = true; save(false); close(); setTimeout(back, 30); } } }, 'Stop and save')),
     ], () => {

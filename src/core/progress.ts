@@ -1,7 +1,7 @@
 import { addDays, type DayKey } from './dates.ts';
 import type { Answered, Op, OpConfig } from './types.ts';
 
-export interface DayRecord { asked: number; correct: number; ms: number; rounds: number; /** A full practice round was finished. */ done: boolean }
+export interface DayRecord { asked: number; correct: number; ms: number; rounds: number; /** The daily goal was reached. */ done: boolean; /** The goal on that day. Missing in days saved before version 1.9. */ goal?: number }
 export interface Totals { asked: number; correct: number; ms: number }
 export interface SessionRecord {
   at: number; op: Op | 'mix'; config: OpConfig | null;
@@ -26,18 +26,19 @@ export const emptyProgress = (): Progress => ({
 });
 export const emptyDay = (): DayRecord => ({ asked: 0, correct: 0, ms: 0, rounds: 0, done: false });
 
-/** A round counts for the streak when it was finished, long enough, and not random tapping. */
+/** A round can be a best round when it was finished, long enough, and not random tapping. */
 export function isMeaningful(s: Pick<SessionRecord, 'asked' | 'correct' | 'finished'>): boolean {
   return s.finished && s.asked >= MIN_ANSWERS && s.correct / s.asked >= MIN_ACCURACY;
 }
 
-/** Days in a row up to today. Before today's round it still shows yesterday's count. */
-export function currentStreak(days: Progress['days'], today: DayKey): number {
+type Days = Record<DayKey, { done: boolean }>;
+/** Days in a row up to today. Until today is done it still shows yesterday's count. */
+export function currentStreak(days: Days, today: DayKey): number {
   let day = days[today]?.done ? today : addDays(today, -1), n = 0;
   for (; days[day]?.done; day = addDays(day, -1)) n++;
   return n;
 }
-export function longestStreak(days: Progress['days']): number {
+export function longestStreak(days: Days): number {
   let best = 0, run = 0, prev = '';
   for (const key of Object.keys(days).filter((k) => days[k].done).sort()) {
     run = prev && addDays(prev, 1) === key ? run + 1 : 1;
@@ -46,6 +47,12 @@ export function longestStreak(days: Progress['days']): number {
   }
   return best;
 }
+
+/** Today is judged by the goal as it is now. Earlier days keep the goal they had. */
+export const newGoal = (days: Progress['days'], today: DayKey, goal: number): Progress['days'] => (days[today] ? { ...days, [today]: { ...days[today], goal, done: days[today].asked >= goal } } : days);
+/** Before version 1.9 one full round was enough for a day. Those days are judged again by the daily goal. */
+export const judgeOldDays = (days: Progress['days'], goal: number): Progress['days'] =>
+  Object.fromEntries(Object.entries(days).map(([k, d]) => [k, d.goal === undefined ? { ...d, goal, done: d.asked >= goal } : d]));
 
 export function summarise(op: SessionRecord['op'], config: OpConfig | null, answers: readonly Answered[], finished: boolean, at: number): SessionRecord {
   let run = 0, longest = 0;
@@ -71,7 +78,7 @@ export function recordRound(before: Progress, session: SessionRecord, answers: r
   const old = before.days[today] ?? emptyDay();
   const day: DayRecord = {
     asked: old.asked + session.asked, correct: old.correct + session.correct, ms: old.ms + session.ms,
-    rounds: old.rounds + (session.finished ? 1 : 0), done: old.done || isMeaningful(session),
+    rounds: old.rounds + (session.finished ? 1 : 0), done: old.asked + session.asked >= goal, goal,
   };
   const progress: Progress = { ...before, days: { ...before.days, [today]: day } };
   const full = isMeaningful(session);

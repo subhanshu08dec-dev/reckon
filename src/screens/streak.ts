@@ -1,5 +1,5 @@
 import { dayKey, monthGrid, toDate, type DayKey } from '../core/dates.ts';
-import { currentStreak, longestStreak, MIN_ANSWERS } from '../core/progress.ts';
+import { currentStreak, longestStreak } from '../core/progress.ts';
 import type { Screen } from '../router.ts';
 import { openTab } from '../router.ts';
 import { store } from '../services/store.ts';
@@ -18,7 +18,7 @@ export function streakScreen(): Screen {
   const now = currentStreak(days, today), best = longestStreak(days), doneToday = Boolean(days[today]?.done), asked = days[today]?.asked ?? 0;
   const flame = new Flame(doneToday).burn();
   const poke = h('button', { class: 'streak-flame', 'aria-label': 'Flame', on: { click: () => { flame.to('splat'); setTimeout(() => flame.to('tall'), 130); setTimeout(() => flame.to('flame'), 520); } } }, flame.el);
-  const status = doneToday ? 'Today is done. See you tomorrow.' : now ? `Finish one round today to make it ${now + 1}.` : 'Finish one round to light the flame.';
+  const status = doneToday ? 'Today is done. See you tomorrow.' : `${plural(goal - asked, 'more question')} today ${now ? `to make it ${now + 1}` : 'to light the flame'}.`;
 
   const el = h('main', { class: 'page streak' },
     h('section', { class: 'streak-hero' }, poke,
@@ -29,8 +29,8 @@ export function streakScreen(): Screen {
     calendar(days, today),
     h('section', { class: 'panel  card pair' },
       h('div', null, h('b', { class: 'num' }, best), h('span', null, `longest streak`)),
-      h('div', null, h('b', { class: 'num' }, Object.values(days).filter((d) => d.done).length), h('span', null, 'days practised'))),
-    h('p', { class: 'fine' }, `A day counts once you finish a round with at least ${MIN_ANSWERS} answers and half of them right.`),
+      h('div', null, h('b', { class: 'num' }, Object.values(days).filter((d) => d.done).length), h('span', null, 'days completed'))),
+    h('p', { class: 'fine' }, `A day counts once you reach your daily goal of ${plural(goal, 'question')}. You can change the goal in Settings.`),
     !doneToday && h('div', { class: 'streak-go' }, pressable(h('button', { class: 'cta', on: { click: () => openTab('home') } }, 'Practise now'), { grow: 1.03 })));
   return { el };
 }

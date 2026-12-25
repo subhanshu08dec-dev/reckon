@@ -45,7 +45,7 @@ function askDelete(t: R.Topic): void {
 export function editScreen(id?: number): Screen {
   const r = revision(), t = id === undefined ? null : r.topics.find((x) => x.id === id) ?? null, last = r.topics.reduce<R.Topic | null>((m, x) => (!m || x.id > m.id ? x : m), null);
   const input = (value: string, attrs: Record<string, unknown> = {}): HTMLInputElement => h('input', { type: 'text', value, maxlength: 120, autocomplete: 'off', autocapitalize: 'words', ...attrs });
-  const subject = input(t?.subject ?? last?.subject ?? '', { required: true }), chapter = input(t?.chapter ?? last?.chapter ?? ''), name = input(t?.name ?? '', { required: true, placeholder: 'Lecture 3' });
+  const subject = input(t?.subject ?? last?.subject ?? '', { required: true }), chapter = input(t?.chapter ?? last?.chapter ?? ''), name = input(t && !R.isStandIn(t) ? t.name : '', { placeholder: 'Lecture 3' });
   const notes = h('textarea', { rows: 3, maxlength: 4000 }, t?.notes ?? ''), date = h('input', { type: 'date', max: today(), value: t?.completedOn ?? today() }), hint = h('p', { class: 'control-note' }), error = h('p', { class: 'form-error', role: 'alert' });
   const subjectChips = h('div', { class: 'chips' }), chapterChips = h('div', { class: 'chips' });
   const chips = (box: HTMLElement, field: HTMLInputElement, list: string[]): void => box.replaceChildren(...list.filter((s) => R.keyOf(s) !== R.keyOf(field.value)).slice(0, 12).map((s) => h('button', { class: 'chip', on: { click: () => { field.value = s; redraw(); } } }, s)));
@@ -56,8 +56,8 @@ export function editScreen(id?: number): Screen {
   for (const f of [subject, chapter, date]) f.addEventListener('input', redraw);
   const field = (label: string, control: HTMLElement, extra?: HTMLElement): HTMLElement => h('div', { class: 'field' }, h('label', null, h('span', null, label), control), extra);
   const save = (): boolean => {
-    const missing = !subject.value.trim() ? subject : !name.value.trim() ? name : !date.value || date.value > dayKey(new Date()) ? date : null;
-    error.textContent = missing === subject ? 'Enter a subject.' : missing === name ? 'Enter the topic or lecture name.' : missing ? 'Pick today or an earlier date.' : '';
+    const missing = !subject.value.trim() ? subject : !date.value || date.value > dayKey(new Date()) ? date : null;
+    error.textContent = missing === subject ? 'Enter a subject.' : missing ? 'Pick today or an earlier date.' : '';
     if (missing) { missing.focus(); return false; }
     const draft = { subject: subject.value, chapter: chapter.value, name: name.value, notes: notes.value, completedOn: date.value };
     if (t) editTopic(t.id, draft); else addTopic(draft);
@@ -66,8 +66,8 @@ export function editScreen(id?: number): Screen {
   redraw();
   const el = h('main', { class: 'setup edit', 'data-op': 'rev' }, h('header', { class: 'top' }, backButton(), h('h1', null, t ? 'Edit topic' : 'Add topic'), h('i')),
     h('form', { class: 'edit-form', novalidate: true, on: { submit: (e) => { e.preventDefault(); if (save()) { back(); if (t || remindersReady()) toast(t ? 'Changes saved' : 'Topic saved'); else toast('Topic saved. Reminders are blocked.', { label: 'Allow', run: () => window.Shell!.fix('notify') }, 9000); } } } },
-      field('Subject', subject, subjectChips), field('Chapter (optional)', chapter, chapterChips), field('Topic or lecture', name), field('Date completed (Day 0)', date, hint), field('Notes (optional)', notes), error,
+      field('Subject', subject, subjectChips), field('Chapter (optional)', chapter, chapterChips), field('Topic or lecture (optional)', name), field('Date completed (Day 0)', date, hint), field('Notes (optional)', notes), error,
       h('div', { class: 'edit-acts' }, pressable(h('button', { class: 'cta', type: 'submit' }, t ? 'Save changes' : 'Save topic')),
-        !t && pressable(h('button', { class: 'cta quiet', on: { click: () => { if (!save()) return; toast(`${name.value.trim()} saved`); name.value = ''; notes.value = ''; redraw(); name.focus(); } } }, 'Save & add another')))));
+        !t && pressable(h('button', { class: 'cta quiet', on: { click: () => { if (!save()) return; toast(`${name.value.trim() || chapter.value.trim() || subject.value.trim()} saved`); name.value = ''; notes.value = ''; redraw(); name.focus(); } } }, 'Save & add another')))));
   return { el, enter: () => { if (!t) (subject.value ? name : subject).focus({ preventScroll: true }); } };
 }

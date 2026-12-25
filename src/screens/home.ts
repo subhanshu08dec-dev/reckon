@@ -1,11 +1,13 @@
 import { flow, sizeText } from '../app.ts';
 import { dayKey } from '../core/dates.ts';
+import { hm, liveMs } from '../core/focus.ts';
 import { occasion } from '../core/occasion.ts';
 import { currentStreak } from '../core/progress.ts';
 import { isDue } from '../core/revision.ts';
 import { OPS, OP_INFO, type Op } from '../core/types.ts';
 import { openTab, push, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
+import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
 import { Bead, type Mood } from '../ui/bead.ts';
 import { h, plural } from '../ui/dom.ts';
@@ -43,12 +45,19 @@ export function homeScreen(): Screen {
 
   const due = store.data.revision.topics.filter((t) => isDue(t, today)).length;
   const reviseRow = due > 0 && pressable(h('button', { class: 'random  card revise-row', 'data-op': 'rev', on: { click: () => push({ name: 'revise' }) } }, h('i', { class: 'op-dot' }, icon('revise')), h('span', { class: 'random-text' }, h('b', null, `${plural(due, 'topic')} to revise`), h('small', null, 'Due today')), icon('next')), { grow: 1.02 });
+  // The focus timer has a place here while it runs or once it has been used.
+  const live = focus.live, f = focus.days()[today], state = h('small', { class: 'num' });
+  const tellFocus = (): void => { const l = focus.live; state.textContent = l ? `${l.kind === 'study' ? 'Study' : 'Practice'} ${l.since ? 'running' : 'paused'}, ${hm(liveMs(l, Date.now()))}` : f ? `${hm(f.study + f.practice)} today` : 'Nothing yet today'; };
+  const focusRow = (live || Object.keys(store.data.focus.days).length > 0) && pressable(h('button', { class: 'random  card focus-row', 'data-kind': live?.kind ?? 'study', on: { click: () => push({ name: 'focus' }) } }, h('i', { class: 'kind-dot' }, icon('timer')), h('span', { class: 'random-text' }, h('b', null, 'Focus'), state), icon('next')), { grow: 1.02 });
+  tellFocus();
+  const beat = live ? window.setInterval(tellFocus, 1000) : 0;
   const el = h('main', { class: 'page home' },
     h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, now.hello))), chip),
-    card, reviseRow, h('div', { class: 'ops' }, cards), random);
+    card, focusRow, reviseRow, h('div', { class: 'ops' }, cards), random);
 
   return {
     el,
+    leave: () => clearInterval(beat),
     enter: () => {
       if (asked > from) setTimeout(() => {
         tube.set(Math.min(1, asked / goal));

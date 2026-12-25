@@ -4,7 +4,7 @@ import { isScene, type SceneId } from './core/scenes.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
 
 export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
   /** Runs once the screen is on the page. */ enter?: () => void;
@@ -45,7 +45,7 @@ function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
   if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
-  if (name === 'revise') return { name };
+  if (name === 'revise' || name === 'focus') return { name };
   if (name === 'relax') return { name, scene: isScene(op) ? op : undefined };
   return { name: TABS.includes(name as Tab) ? (name as Tab) : 'home' };
 }

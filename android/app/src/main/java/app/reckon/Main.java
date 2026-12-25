@@ -90,6 +90,7 @@ public class Main extends Activity {
   /** The screen a tapped reminder points to. */
   static String link(Intent in) {
     if (in == null || !OPEN.equals(in.getAction())) return "";
+    if ("focus".equals(in.getStringExtra("page"))) return "#/focus";
     int id = in.getIntExtra("id", 0);
     return id > 0 ? "#/topic/" + id : "#/revise";
   }
@@ -105,6 +106,8 @@ public class Main extends Activity {
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
     s.setTextZoom(100);
+    s.setSupportZoom(false);
+    s.setBuiltInZoomControls(false);
     web.addJavascriptInterface(new Shell(), "Shell");
     web.setWebViewClient(new Client());
     web.setWebChromeClient(new WebChromeClient() {
@@ -137,11 +140,13 @@ public class Main extends Activity {
   }
   void back() { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onStart() { super.onStart(); Living.visible = true; getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
-  @Override protected void onStop() { super.onStop(); Living.visible = false; if (!isChangingConfigurations()) Living.refresh(this); }
+  @Override protected void onStart() { super.onStart(); Living.visible = true; Focus.main = this; Focus.look(this); getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
+  @Override protected void onStop() { super.onStop(); Living.visible = false; Focus.look(this); if (!isChangingConfigurations()) Living.refresh(this); }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
   @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
-  @Override protected void onDestroy() { if (web != null) { root.removeView(web); web.destroy(); web = null; } Living.busy = false; super.onDestroy(); }
+  /** The bubble or the notification paused or resumed the session: the page takes that over. */
+  void focusChanged() { if (web != null) web.evaluateJavascript("window.__focus&&window.__focus()", null); }
+  @Override protected void onDestroy() { if (Focus.main == this) Focus.main = null; if (web != null) { root.removeView(web); web.destroy(); web = null; } Living.busy = false; super.onDestroy(); }
 
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
   @Override protected void onActivityResult(int what, int result, Intent data) {
@@ -246,6 +251,11 @@ public class Main extends Activity {
     @JavascriptInterface public void timer(double at) { Reminders.timer(Main.this, (long) at); }
     /** Whether the app icon may change with the day, and whether a round is running. */
     @JavascriptInterface public void living(boolean on, boolean busy) { Living.set(Main.this, on); Living.busy = busy; }
+    @JavascriptInterface public void focus(String live) { Focus.set(Main.this, live); }
+    @JavascriptInterface public String focusNow() { return Focus.read(Main.this); }
+    @JavascriptInterface public boolean canFloat() { return Settings.canDrawOverlays(Main.this); }
+    @JavascriptInterface public void copy(String text) { runOnUiThread(() -> getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Reckon", text))); }
+    @JavascriptInterface public void send(String text) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))); }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }
     @JavascriptInterface public boolean phoneDark() { return (getApplicationContext().getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES; }
     @JavascriptInterface public void sync(String plan, String backup) { Reminders.sync(Main.this, plan, backup); }
@@ -258,6 +268,7 @@ public class Main extends Activity {
       runOnUiThread(() -> {
         boolean asked = getSharedPreferences("shell", MODE_PRIVATE).getBoolean("asked", false);
         if ("exact".equals(what) && Build.VERSION.SDK_INT >= 31) settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, true);
+        else if ("float".equals(what)) settings(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, true);
         else if ("battery".equals(what)) settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, false);
         else if (Build.VERSION.SDK_INT >= 33 && (!asked || shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
           getSharedPreferences("shell", MODE_PRIVATE).edit().putBoolean("asked", true).apply();

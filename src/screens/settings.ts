@@ -43,7 +43,7 @@ export function settingsScreen(): Screen {
       flag('randomRound', 'Random question mode', 'Adds a round on Home that shuffles all four operations.'),
       flag('negatives', 'Negative answers', 'Allows questions like 7 − 45 in subtraction.'),
       flag('decimals', 'Decimal answers', 'Allows questions like 7 ÷ 2 in division.')),
-    group('Daily goal', h('div', { class: 'pad-in control' }, h('p', { class: 'length-value' }, goal.el, ' questions a day'), goalTube.el)),
+    group('Daily goal', h('div', { class: 'pad-in control' }, h('p', { class: 'length-value' }, goal.el, ' questions a day'), goalTube.el, h('p', { class: 'control-note' }, 'A day counts for your streak once you reach it.'))),
     group('Revision reminder', ...(window.Shell ? [flag('remind', 'Daily reminder', 'One a day at most, and only if something is due.', drawChecks),
       h('label', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Time')), time),
       h('div', { class: 'pad-in control' }, h('h3', null, 'Notification style'), style.el, h('p', { class: 'control-note' }, 'One per topic shows up to five, each with its own Snooze.')),

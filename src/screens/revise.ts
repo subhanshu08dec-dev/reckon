@@ -75,7 +75,7 @@ function dueCard(c: R.DueCard): HTMLElement {
     h('button', { class: 'row-text', on: { click: () => push({ name: 'topic', id: t.id }) } }, h('b', null, t.name), h('small', null, `Revision ${t.totalRevisions + 1}, ${status(t).toLowerCase()}`)),
     pressable(h('button', { class: 'tick', 'aria-label': `Mark ${t.name} as revised`, on: { click: () => reviseWithUndo([t.id], many ? undefined : el) } }, icon('check')), { grow: 1.14 }))));
   const head = h('button', { class: 'due-head', 'aria-expanded': String(kept.open.has(c.key)), on: { click: () => { const open = !kept.open.has(c.key); if (open) kept.open.add(c.key); else kept.open.delete(c.key); head.setAttribute('aria-expanded', String(open)); list.hidden = !open; if (open) animate(list, [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }], { ease: EASE.snap, fill: 'none' }); } } },
-    h('span', { class: `badge${c.overdue ? ' late' : ''}` }, c.overdue ? 'Overdue' : 'Revision pending'), h('b', null, c.title), h('span', { class: 'due-where' }, `${c.chapter} · ${c.subject}`), icon('next'));
+    h('span', { class: `badge${c.overdue ? ' late' : ''}` }, c.overdue ? 'Overdue' : 'Revision pending'), h('b', null, c.title), h('span', { class: 'due-where' }, [c.chapter, c.subject].filter((s) => s !== c.title).join(' · ')), icon('next'));
   list.hidden = !kept.open.has(c.key);
   const el = h('section', { class: 'panel  card due' }, head, list, pressable(h('button', { class: 'cta slim', on: { click: () => reviseWithUndo(c.topics.map((t) => t.id), el) } }, many ? 'Mark all revised' : 'Mark as revised'), { grow: 1.02 }));
   return el;

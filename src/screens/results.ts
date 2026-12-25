@@ -1,12 +1,13 @@
 import { flow, roundSpec } from '../app.ts';
-import { accuracy, isMeaningful, MIN_ANSWERS, pace } from '../core/progress.ts';
+import { dayKey } from '../core/dates.ts';
+import { accuracy, pace } from '../core/progress.ts';
 import { strategy } from '../core/strategy.ts';
 import { OP_INFO, type Answered, type Problem } from '../core/types.ts';
 import { home, replace, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
-import { h, minus, percent, seconds } from '../ui/dom.ts';
+import { h, minus, percent, plural, seconds } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, burst, EASE, reducedMotion, wait } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
@@ -25,12 +26,12 @@ export function resultsScreen(): Screen {
 
   const facts: [string, string][] = [['Accuracy', percent(share)], ['Average time', seconds(pace(session))], ['Longest run', String(session.run)]];
   const change = outcome.paceChange;
+  const today = store.data.progress.days[dayKey(new Date())], leftToday = today?.done ? 0 : store.data.settings.goal - (today?.asked ?? 0);
   const news = [
     outcome.bestRound && 'Your best round so far.',
     outcome.bestRun && `New longest run: ${session.run} in a row.`,
     change !== null && Math.abs(change) >= 100 && `${seconds(Math.abs(change))} per question ${change < 0 ? 'faster' : 'slower'} than your last round like this.`,
-    !streakUp && outcome.streakAfter === outcome.streakBefore && !isMeaningful(session) && !store.data.progress.days[Object.keys(store.data.progress.days).at(-1)!]?.done &&
-      (session.asked < MIN_ANSWERS ? `A round needs ${MIN_ANSWERS} answers to count towards your streak.` : 'Get at least half right for a round to count towards your streak.'),
+    leftToday > 0 && `${plural(leftToday, 'more question')} today to reach your goal and keep your streak going.`,
   ].filter(Boolean) as string[];
 
   const missed = unique(round.missed);

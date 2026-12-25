@@ -13,10 +13,13 @@ interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean
   /** How far the page is scrolled under the clock, 0 to 1. */ edge(amount: number, tinted: boolean): void;
   /** Hands Android what it needs to remind and back up while the app is closed. */ sync(due: string, backup: string): void;
   /** Topics snoozed from a notification: [[id, day]]. Reading clears them. */ takeSnoozes(): string;
+  /** The running focus session, shared with the notification and the bubble. '' ends it. */ focus?(live: string): void; focusNow?(): string;
+  /** Whether the bubble may lie over other apps. */ canFloat?(): boolean;
+  copy?(text: string): void; send?(text: string): void;
   health(): string; fix(what: string): void; testReminder(): void;
   save(name: string, type: string, text: string): void; share(name: string, type: string, text: string): void;
   backups(): string; readBackup(name: string): string; safety(text: string): void };
-  __tab?: (i: number) => void; __tick?: () => void; __dark?: () => void; __file?: (ok: boolean) => void; __update?: (what: string, detail: string) => void }
+  __tab?: (i: number) => void; __tick?: () => void; __dark?: () => void; __focus?: () => void; __file?: (ok: boolean) => void; __update?: (what: string, detail: string) => void }
 declare module '*.css';
 interface Document { startViewTransition?(update: () => void | Promise<void>): { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void>; skipTransition(): void } }
 interface BeforeInstallPromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }

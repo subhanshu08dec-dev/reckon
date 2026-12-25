@@ -2,6 +2,15 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.9.0
+
+- New in Explore: Focus. Time your study and practice, each with its own daily goal.
+- Focus has its own streak, a dashboard, a green heat map and graphs.
+- A small bubble shows the running timer over other apps. Drag it, pause it, or tap it to come back.
+- Friends: share your code and see each other's focus time live.
+- Your practice streak now needs the full daily goal. Earlier days were checked again with your goal.
+- The app no longer zooms, and the lecture name in Revise is optional.
+
 ## 1.8.1
 
 - New, clearer graphs in Stats. Nothing jumps when you change day or measure.

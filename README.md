@@ -51,11 +51,15 @@ There are no runtime dependencies. esbuild and TypeScript are used only to build
 
 - Which numbers come up at each difficulty: `fit`, `isTrivial` and `isDemanding` in `src/core/generator.ts`
 - How wrong answers are made: `mistakes` in `src/core/options.ts`
-- What counts for the streak: `MIN_ANSWERS` and `MIN_ACCURACY` in `src/core/progress.ts`
+- What counts for the streak: `recordRound` in `src/core/progress.ts` (the daily goal)
 - How long the feedback stays: the first constants in `src/screens/practice.ts`
 - Defaults for new users: `DEFAULTS` in `src/services/store.ts`
 
 The typeface is Inter Display (SIL Open Font License, see `public/fonts/LICENSE-Inter.txt`).
+
+## Friends
+
+The friends list of the Focus page uses a small Supabase database. Its tables cannot be read directly: the app can only call six functions, and each asks for a secret that stays on the phone. The key in `src/services/friends.ts` is Supabase's publishable key, which is made to be public. Shared with accepted friends: name, today's focus time and goal, focus streak, and whether the timer is running.
 
 ## Sounds
 

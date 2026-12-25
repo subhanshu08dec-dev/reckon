@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { addDays, dayKey, monthGrid, weekOf, weekday } from '../src/core/dates.ts';
-import { currentStreak, emptyDay, emptyProgress, isMeaningful, longestStreak, recordRound, summarise, type Progress } from '../src/core/progress.ts';
+import { currentStreak, emptyDay, emptyProgress, isMeaningful, judgeOldDays, longestStreak, newGoal, recordRound, summarise, type Progress } from '../src/core/progress.ts';
 import { seeded } from '../src/core/random.ts';
 import { Round, type RoundSpec } from '../src/core/round.ts';
 import type { Answered } from '../src/core/types.ts';
@@ -46,17 +46,25 @@ test('weeks start on Monday', () => {
   const grid = monthGrid(2026, 11);
   assert.equal(grid.indexOf('2026-12-01'), 1); assert.equal(grid.filter(Boolean).length, 31); assert.equal(grid.length % 7, 0);
 });
-test('only a finished, long enough, mostly right round moves the streak', () => {
+test('only reaching the daily goal moves the streak', () => {
   const day = '2026-12-24', start = emptyProgress();
-  assert.equal(finish(start, day, 10).streakAfter, 1);
-  assert.equal(finish(start, day, 9).streakAfter, 0, 'too short');
-  assert.equal(finish(start, day, 4, 6).streakAfter, 0, 'random tapping');
-  assert.equal(finish(start, day, 12, 0, false).streakAfter, 0, 'stopped early');
+  assert.equal(finish(start, day, 29).streakAfter, 0, 'one short');
+  assert.equal(finish(start, day, 30).streakAfter, 1);
+  const first = finish(start, day, 20, 0, false).progress, second = finish(first, day, 10);
+  assert.equal(first.days[day].done, false); assert.equal(second.streakBefore, 0); assert.equal(second.streakAfter, 1, 'several rounds add up');
+  assert.equal(finish(second.progress, day, 10).streakBefore, 1); assert.equal(finish(second.progress, day, 10).streakAfter, 1, 'once per day');
+  assert.equal(finish(second.progress, addDays(day, 1), 30).streakAfter, 2);
+  assert.equal(finish(start, day, 60, 0, true, 150).streakAfter, 0, 'a goal of 150 needs 150');
   assert.equal(isMeaningful({ asked: 10, correct: 5, finished: true }), true);
-  const first = finish(start, day, 10).progress, second = finish(first, day, 10);
-  assert.equal(second.streakBefore, 1); assert.equal(second.streakAfter, 1, 'once per day');
-  assert.equal(finish(first, addDays(day, 1), 10).streakAfter, 2);
   assert.deepEqual(start, emptyProgress(), 'input is not edited');
+});
+test('a changed goal judges today again, and old days are judged by the goal once', () => {
+  const day = '2026-12-24', { days } = finish(emptyProgress(), day, 60, 0, true, 150).progress;
+  assert.equal(newGoal(days, day, 60)[day].done, true); assert.equal(newGoal(newGoal(days, day, 60), day, 150)[day].done, false);
+  assert.deepEqual(newGoal({}, day, 60), {});
+  const old = { '2026-12-01': { asked: 20, correct: 20, ms: 1, rounds: 1, done: true }, '2026-12-02': { asked: 150, correct: 90, ms: 1, rounds: 5, done: true } }, judged = judgeOldDays(old, 150);
+  assert.deepEqual(Object.values(judged).map((d) => d.done), [false, true]);
+  assert.deepEqual(judgeOldDays(judged, 10), judged, 'only once');
 });
 test('totals, goal and tracking add up', () => {
   const day = '2026-12-24';
@@ -67,7 +75,7 @@ test('totals, goal and tracking add up', () => {
   assert.equal(b.progress.best.run, 18);
   assert.equal(b.bestRound, true); assert.equal(b.progress.best.round?.correct, 10);
   const quiet = finish(emptyProgress(), day, 10, 0, true, 30, false);
-  assert.equal(quiet.progress.sessions.length, 0); assert.equal(quiet.progress.ops.mul.asked, 0); assert.equal(quiet.streakAfter, 1);
+  assert.equal(quiet.progress.sessions.length, 0); assert.equal(quiet.progress.ops.mul.asked, 0); assert.equal(quiet.progress.days[day].asked, 10);
 });
 test('a mixed round uses all four operations, never three alike in a row', () => {
   const r = new Round({ ...spec, op: 'mix', length: { mode: 'time', seconds: 60 } }, [], seeded(4));

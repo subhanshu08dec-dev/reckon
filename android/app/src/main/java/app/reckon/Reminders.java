@@ -54,6 +54,7 @@ public class Reminders extends BroadcastReceiver {
     if (TIMER.equals(action)) { timeUp(c); return; }
     Living.refresh(c);
     if (Living.CHANGE.equals(action)) return;
+    Focus.wake(c); // a session that was going on before a restart or an update
     arm(c); // after a restart, an update, a new time or time zone, and for tomorrow
     job(c);
   }

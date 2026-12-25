@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; }
 html { height: 100%; background: #f2f2f7; color-scheme: light; -webkit-text-size-adjust: 100%; }
 html[data-look='dark'] { background: #000; color-scheme: dark; }
-body { height: 100%; overflow: hidden; overscroll-behavior: none; font: 400 16px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.012em; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+body { height: 100%; overflow: hidden; touch-action: pan-x pan-y; overscroll-behavior: none; font: 400 16px/1.4 Inter, system-ui, sans-serif; letter-spacing: -.012em; color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
 .room { position: fixed; inset: 0; background: var(--room); }
 #screen { position: fixed; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; view-transition-name: screen; }
 #screen::-webkit-scrollbar { display: none; }

@@ -7,6 +7,7 @@ import { openTab, refresh, start, TABS, type Route, type Screen, type Tab } from
 import { celebrateScreen } from './screens/celebrate.ts';
 import { exploreScreen } from './screens/explore.ts';
 import { relaxScreen } from './screens/relax.ts';
+import { focusScreen } from './screens/focus.ts';
 import { reviseScreen } from './screens/revise.ts';
 import { editScreen, topicScreen } from './screens/topic.ts';
 import { startRevision, takeSnoozes, today } from './services/revision.ts';
@@ -18,6 +19,8 @@ import { setupScreen } from './screens/setup.ts';
 import { statsScreen } from './screens/stats.ts';
 import { streakScreen } from './screens/streak.ts';
 import { feedback } from './services/feedback.ts';
+import { startFocus } from './services/focus.ts';
+import { startFriends } from './services/friends.ts';
 import { keepData, store } from './services/store.ts';
 import { onUpdateState, startUpdates } from './services/updates.ts';
 import { h } from './ui/dom.ts';
@@ -35,6 +38,7 @@ function build(route: Route): Screen {
     case 'celebrate': return celebrateScreen();
     case 'explore': return exploreScreen();
     case 'revise': return reviseScreen();
+    case 'focus': return focusScreen();
     case 'relax': return relaxScreen(route.scene);
     case 'topic': return topicScreen(route.id);
     case 'edit': return editScreen(route.id);
@@ -116,12 +120,17 @@ if (live?.answers.length) {
   store.update({ progress: recordRound(store.data.progress, summarise(live.op, live.config, answers, false, Date.now()), answers, live.day, goal, track).progress });
 }
 
+// The app is not a web page: two fingers never zoom it. Browsers that ignore the setting in index.html are told here.
+for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
 addEventListener('pointerdown', () => { feedback.unlock(); keepData(); }, { once: true });
 followPhone();
 startRevision();
+startFocus();
 // Follow the phone's dark mode once by default. The switch in Settings still decides after that.
 if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.settings, lookSet: true, autoTheme: true } });
 start(build, onRoute);
+startFriends();
 // Coming back to the app: a new day may have begun, or a reminder was snoozed.
 store.subscribe((now, before) => { if (now.settings.living !== before.settings.living) tellIcon(); });
 let seenDay = today(), seenArt = occasion(new Date()).art;

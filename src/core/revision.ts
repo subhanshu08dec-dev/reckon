@@ -50,9 +50,12 @@ export const keyOf = (s: string): string => clean(s).toLowerCase();
 
 /** Uses the spelling that already exists, so "history " goes under "History". */
 const known = (typed: string, used: string[]): string => used.find((u) => keyOf(u) === keyOf(typed)) ?? clean(typed);
+/** Without a lecture name a topic is called after its chapter or subject. */
+export const isStandIn = (t: Pick<Topic, 'name' | 'chapter' | 'subject'>): boolean => t.name === (t.chapter || t.subject);
 function tidy(r: Revision, d: Draft, today: DayKey): Draft {
   const subject = known(d.subject, subjects(r));
-  return { name: clean(d.name), subject, chapter: known(d.chapter, chapters(r, subject)), notes: d.notes.trim(), completedOn: d.completedOn > today ? today : d.completedOn };
+  const chapter = known(d.chapter, chapters(r, subject));
+  return { name: clean(d.name) || chapter || subject, subject, chapter, notes: d.notes.trim(), completedOn: d.completedOn > today ? today : d.completedOn };
 }
 export function addTopic(r: Revision, draft: Draft, today: DayKey, now: number): Revision {
   const d = tidy(r, draft, today), id = r.topics.reduce((m, t) => Math.max(m, t.id), 0) + 1;
@@ -123,7 +126,7 @@ export function search(topics: Topic[], text: string): Topic[] {
   const words = keyOf(text).split(' ');
   return topics.filter((t) => { const all = keyOf(`${t.subject} ${t.chapter} ${t.name} ${t.notes}`); return words.every((w) => all.includes(w)); });
 }
-export const contextLine = (t: Topic): string => [t.chapter, t.subject].filter(Boolean).join(' · ');
+export const contextLine = (t: Topic): string => [t.chapter, t.subject].filter((s) => s && s !== t.name).join(' · ');
 
 // ---- Numbers for the progress view ----
 const revisions = (r: Revision): LogRow[] => r.logs.filter((l) => l.kind === KIND.revision);

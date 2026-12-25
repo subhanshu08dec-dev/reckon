@@ -1,7 +1,9 @@
+import { dayKey } from '../core/dates.ts';
 import type { SceneId } from '../core/scenes.ts';
 import { readRevision } from '../core/backup.ts';
 import { emptyRevision, type Revision } from '../core/revision.ts';
-import { emptyProgress, type Progress } from '../core/progress.ts';
+import { emptyFocus, readFocus, type Focus } from '../core/focus.ts';
+import { emptyProgress, judgeOldDays, newGoal, type Progress } from '../core/progress.ts';
 import { OPS, type Difficulty, type Digits, type Op, type OpConfig, type Problem } from '../core/types.ts';
 
 export interface Settings {
@@ -22,6 +24,7 @@ export interface AppData {
   configs: Record<Op, OpConfig>;
   progress: Progress;
   revision: Revision;
+  focus: Focus;
   /** Keys of the latest questions, so they are not asked again too soon. */
   recent: string[];
 }
@@ -40,6 +43,7 @@ export const DEFAULTS: AppData = {
   configs: { add: { a: 2, b: 1 }, sub: { a: 2, b: 1 }, mul: { a: 1, b: 1 }, div: { a: 2, b: 1 } },
   progress: emptyProgress(),
   revision: emptyRevision(),
+  focus: emptyFocus(),
   recent: [],
 };
 
@@ -64,12 +68,13 @@ export function restore(raw: string | null): AppData | null {
     }
     const p = saved.progress as Partial<Progress>;
     data.progress = {
-      days: isObject(p.days) ? p.days : {},
+      days: judgeOldDays(isObject(p.days) ? p.days : {}, data.settings.goal),
       ops: { ...data.progress.ops, ...(isObject(p.ops) ? p.ops : {}) },
       sessions: Array.isArray(p.sessions) ? p.sessions : [],
       best: { ...data.progress.best, ...(isObject(p.best) ? p.best : {}) },
     };
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(data.settings.remindAt)) data.settings.remindAt = DEFAULTS.settings.remindAt;
+    data.focus = readFocus(saved.focus);
     const rev = saved.revision;
     if (isObject(rev)) data.revision = readRevision(rev.topics, rev.logs);
     if (Array.isArray(saved.recent)) data.recent = saved.recent.filter((k) => typeof k === 'string');
@@ -98,7 +103,8 @@ class Store {
     for (const l of [...this.listeners]) l(this.data, before);
   }
   set<K extends keyof Settings>(key: K, value: Settings[K]): void {
-    this.update({ settings: { ...this.data.settings, [key]: value } });
+    const settings = { ...this.data.settings, [key]: value };
+    this.update(key === 'goal' ? { settings, progress: { ...this.data.progress, days: newGoal(this.data.progress.days, dayKey(new Date()), settings.goal) } } : { settings });
   }
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);

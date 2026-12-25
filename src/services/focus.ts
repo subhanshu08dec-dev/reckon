@@ -1,0 +1,63 @@
+import * as F from '../core/focus.ts';
+import { dayKey } from '../core/dates.ts';
+import { store } from './store.ts';
+
+/**
+ * The running focus session. It is only a list of times, never a counter, so it stays right when the app is closed,
+ * the phone sleeps or restarts. In the Android app the notification and the bubble can pause it too: Android then
+ * changes its copy, and this side takes it over (see Focus.java).
+ */
+const KEY = 'reckon.focus';
+const read = (): F.Live | null => { try { return F.readLive(localStorage.getItem(KEY)); } catch { return null; } };
+let live = read();
+const listeners = new Set<() => void>();
+const tell = (): void => { for (const l of [...listeners]) l(); };
+
+function save(next: F.Live | null): void {
+  live = next;
+  try { if (next) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY); } catch { /* storage is blocked */ }
+  handOver();
+  tell();
+}
+/** Android also gets what was done before this session today, so the bubble can show the way to the goal. */
+function handOver(): void {
+  if (!live) { window.Shell?.focus?.(''); return; }
+  const day = F.focusDay(store.data.focus, dayKey(new Date()));
+  window.Shell?.focus?.(JSON.stringify({ ...live, base: day[live.kind], goal: day.goals[live.kind] * 60_000 }));
+}
+function takeOver(): void {
+  const theirs = F.readLive(window.Shell?.focusNow?.());
+  if (!window.Shell?.focusNow) return;
+  if (!theirs) { if (live) handOver(); return; }
+  if (JSON.stringify(theirs) === JSON.stringify(live)) return;
+  live = theirs;
+  try { localStorage.setItem(KEY, JSON.stringify(live)); } catch { /* storage is blocked */ }
+  tell();
+}
+
+export const focus = {
+  get live(): F.Live | null { return live; },
+  days: (now = Date.now()): F.Focus['days'] => F.daysNow(store.data.focus, live, now),
+  start(kind: F.Kind): void { const now = Date.now(); if (!live) save({ id: now, kind, parts: [], since: now }); },
+  pause(): void { if (live?.since) save(F.pauseLive(live, Date.now())); },
+  resume(): void { if (live && !live.since) save({ ...live, since: Date.now() }); },
+  /** Saves the session and returns how to take that back. */
+  finish(): (() => void) | null {
+    if (!live) return null;
+    const before = store.data.focus, was = F.pauseLive(live, Date.now());
+    store.update({ focus: F.addSession(before, was, Date.now()) });
+    save(null);
+    return () => { store.update({ focus: F.removeSession(store.data.focus, was.id) }); if (!live) save(was); };
+  },
+  drop(): void { save(null); },
+  remove(id: number): () => void { const before = store.data.focus; store.update({ focus: F.removeSession(before, id) }); const after = store.data.focus; tell(); return () => { if (store.data.focus === after) { store.update({ focus: before }); tell(); } }; },
+  setGoals(goals: F.Goals): void { store.update({ focus: F.setGoals(store.data.focus, goals, dayKey(new Date())) }); handOver(); tell(); },
+  subscribe(fn: () => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
+};
+
+export function startFocus(): void {
+  takeOver();
+  if (live) handOver();
+  window.__focus = takeOver;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) takeOver(); });
+}
