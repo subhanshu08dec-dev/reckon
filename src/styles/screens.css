@@ -1,6 +1,7 @@
 /* ---- Home ---- */
 .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
-.brand .mark { flex: none; display: block; width: 46px; height: 46px; }
+.brand .mark { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 15px; background: radial-gradient(circle at 50% 36%, #fff, #e3e3e9); box-shadow: 0 1px 5px rgb(0 0 0 / .12); }
+.mark .bead { width: 38px; --rim: #3b3b40 !important; }
 .home .top .wordmark { font-size: 27px; }
 .hello { color: var(--ink-2); font-size: 14px; line-height: 1.25; margin-top: 2px; }
 .streak-chip { display: flex; align-items: center; gap: 7px; height: 46px; padding: 0 17px 0 12px; border-radius: 23px; font-size: 18px; --press-light: rgb(255 255 255 / .75); }

@@ -136,15 +136,24 @@ html[data-screen='topic'] .edge-top::after { display: none; }
 .toast button { min-height: 40px; padding: 0 16px; border-radius: 20px; background: var(--fill); color: var(--accent); margin-right: -12px; white-space: nowrap; }
 
 /* ---- Bead ---- */
-.bead { width: 100%; height: auto; display: block; overflow: visible; }
-.bead-face rect, .mouth-happy { fill: #17150f; }
-.eyes-happy, .eyes-asleep, .mouth-happy, .mouth-flat { opacity: 0; }
-.bead g, .bead path { transition: opacity .12s; }
-.bead-blink { transform-origin: 80px 60px; animation: blink 4.6s infinite; }
-@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
-.bead[data-mood='happy'] :is(.eyes-open, .mouth-calm), .bead[data-mood='asleep'] :is(.eyes-open, .mouth-calm), .bead[data-mood='proud'] .mouth-calm, .bead[data-mood='thinking'] .mouth-calm { opacity: 0; }
-.bead[data-mood='happy'] :is(.eyes-happy, .mouth-happy), .bead[data-mood='proud'] .mouth-happy, .bead[data-mood='asleep'] :is(.eyes-asleep, .mouth-flat), .bead[data-mood='thinking'] .mouth-flat { opacity: 1; }
-.bead[data-mood='asleep'] .bead-all { transform-origin: 80px 130px; animation: breathe 3.8s ease-in-out infinite; }
+:where(.bead) { --rim: #3b3b40; }
+.bead { width: 100%; height: auto; display: block; overflow: visible; --ink-black: #000; --eye: #fff; }
+:where(:root[data-look='dark']) .bead { --rim: #5d5d66; }
+.bead-rim { fill: var(--rim); stroke: var(--rim); stroke-width: 5; stroke-linejoin: round; }
+.bead-ink { fill: var(--ink-black); }
+.bead-look { fill: var(--eye); }
+.eyes-happy, .eyes-asleep { fill: none; stroke: var(--eye); stroke-width: 6.5; stroke-linecap: round; opacity: 0; }
+.eyes-asleep { stroke-width: 5.5; }
+/* It looks around now and then, and blinks. */
+.bead-look { animation: glance 9s cubic-bezier(.5, 0, .1, 1) infinite; }
+@keyframes glance { 0%, 38%, 62%, 100% { transform: none; } 42%, 48% { transform: translate(-6px, 1px); } 52%, 58% { transform: translate(6px, -2px); } }
+.bead-blink { transform-origin: 80px 87px; animation: blink 4.6s infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.06); } }
+.bead:is([data-mood='happy'], [data-mood='proud'], [data-mood='asleep']) .eyes-open { opacity: 0; }
+.bead:is([data-mood='happy'], [data-mood='proud']) .eyes-happy, .bead[data-mood='asleep'] .eyes-asleep { opacity: 1; }
+.bead[data-mood='thinking'] .bead-look { animation: none; transform: translate(7px, -8px); }
+.bead[data-mood='asleep'] .bead-look { animation: none; }
+.bead[data-mood='asleep'] .bead-all { transform-origin: 80px 118px; animation: breathe 3.8s ease-in-out infinite; }
 @keyframes breathe { 50% { transform: scale(1.03, .955); } }
 
 .sheet .card { background: var(--fill); }

@@ -81,7 +81,7 @@ export class Chart {
 }
 
 /** A smooth line that never swings past its own points. */
-function curve(p: (readonly [number, number])[]): string {
+export function curve(p: (readonly [number, number])[]): string {
   const slope = p.slice(1).map((b, i) => (b[1] - p[i][1]) / (b[0] - p[i][0]));
   const at = p.map((_, i) => (i === 0 ? slope[0] : i === p.length - 1 ? slope[i - 1] : slope[i - 1] * slope[i] <= 0 ? 0 : (2 * slope[i - 1] * slope[i]) / (slope[i - 1] + slope[i])));
   const f = (v: number): string => v.toFixed(2);

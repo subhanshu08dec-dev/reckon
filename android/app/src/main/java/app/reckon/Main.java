@@ -2,11 +2,9 @@ package app.reckon;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.Intent;
-import android.content.pm.PackageInstaller;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
@@ -29,10 +27,7 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
@@ -41,7 +36,6 @@ import java.util.Collections;
 /** Shows the bundled app from a private https address, so saved progress belongs to one stable origin. */
 public class Main extends Activity {
   static final String HOST = "appassets.androidplatform.net", HOME = "https://" + HOST + "/index.html";
-  static final String INSTALL = "app.reckon.INSTALL", FROM = "https://github.com/" + BuildConfig.REPO + "/releases/download/";
   static final String OPEN = "app.reckon.OPEN";
   static final int SAVE = 1, PICK = 2;
   String pending;
@@ -51,7 +45,8 @@ public class Main extends Activity {
   /** Null before Android 13, or if this phone's graphics cannot run it. Then the page draws its own tab bar. */
   GlassBar bar;
   int top, bottom;
-  volatile boolean loading;
+  /** The app is on screen. */
+  static volatile boolean visible;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -140,13 +135,13 @@ public class Main extends Activity {
   }
   void back() { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override public void onBackPressed() { back(); }
-  @Override protected void onStart() { super.onStart(); Living.visible = true; Focus.main = this; Focus.look(this); getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
-  @Override protected void onStop() { super.onStop(); Living.visible = false; Focus.look(this); if (!isChangingConfigurations()) Living.refresh(this); }
+  @Override protected void onStart() { super.onStart(); visible = true; Focus.main = this; Focus.look(this); getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
+  @Override protected void onStop() { super.onStop(); visible = false; Focus.look(this); }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
-  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); }
+  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); Updates.back(this); }
   /** The bubble or the notification paused or resumed the session: the page takes that over. */
   void focusChanged() { if (web != null) web.evaluateJavascript("window.__focus&&window.__focus()", null); }
-  @Override protected void onDestroy() { if (Focus.main == this) Focus.main = null; if (web != null) { root.removeView(web); web.destroy(); web = null; } Living.busy = false; super.onDestroy(); }
+  @Override protected void onDestroy() { if (Focus.main == this) Focus.main = null; if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
 
   @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
   @Override protected void onActivityResult(int what, int result, Intent data) {
@@ -174,7 +169,7 @@ public class Main extends Activity {
       Uri u = r.getUrl();
       if (!HOST.equals(u.getHost())) return null;
       String p = u.getPath() == null || "/".equals(u.getPath()) ? "/index.html" : u.getPath();
-      try { return new WebResourceResponse(type(p), p.endsWith(".woff2") || p.endsWith(".png") || p.endsWith(".webp") || p.endsWith(".mp3") ? null : "utf-8", getAssets().open("www" + p)); }
+      try { return new WebResourceResponse(type(p), p.contains(".woff") || p.endsWith(".png") || p.endsWith(".webp") || p.endsWith(".mp3") ? null : "utf-8", getAssets().open("www" + p)); }
       catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), null); }
     }
     @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
@@ -186,7 +181,7 @@ public class Main extends Activity {
     }
   }
   static String type(String p) {
-    return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2"
+    return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "text/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".woff2") ? "font/woff2" : p.endsWith(".woff") ? "font/woff"
       : p.endsWith(".png") ? "image/png" : p.endsWith(".webp") ? "image/webp" : p.endsWith(".mp3") ? "audio/mpeg" : p.endsWith(".json") ? "application/json" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
   }
 
@@ -194,51 +189,9 @@ public class Main extends Activity {
   void tell(String what, String detail) {
     runOnUiThread(() -> { if (web != null) web.evaluateJavascript("window.__update&&window.__update(" + org.json.JSONObject.quote(what) + "," + org.json.JSONObject.quote(detail) + ")", null); });
   }
-  void fetchUpdate(String address) {
-    PackageInstaller pi = getPackageManager().getPackageInstaller();
-    int id = -1;
-    try {
-      HttpURLConnection c = null;
-      URL url = new URL(address);
-      for (int hop = 0; hop < 6; hop++) { // GitHub forwards downloads to its file server
-        if (!"https".equals(url.getProtocol())) throw new IOException("address");
-        c = (HttpURLConnection) url.openConnection();
-        c.setInstanceFollowRedirects(false); c.setConnectTimeout(15000); c.setReadTimeout(30000); c.setRequestProperty("User-Agent", "Reckon");
-        int code = c.getResponseCode();
-        if (code < 300 || code > 399) break;
-        url = new URL(url, c.getHeaderField("Location"));
-        c.disconnect();
-      }
-      if (c.getResponseCode() != 200) throw new IOException("status");
-      long size = c.getContentLengthLong(), done = 0;
-      PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-      p.setAppPackageName(getPackageName()); // Android accepts only this app, signed with the same key
-      id = pi.createSession(p);
-      try (PackageInstaller.Session s = pi.openSession(id)) {
-        try (InputStream in = c.getInputStream(); OutputStream out = s.openWrite("app", 0, size)) {
-          byte[] b = new byte[65536];
-          for (int n; (n = in.read(b)) > 0; ) { out.write(b, 0, n); done += n; }
-          if (size > 0 && done != size) throw new IOException("incomplete");
-          s.fsync(out);
-        }
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-        s.commit(PendingIntent.getActivity(this, id, new Intent(this, Main.class).setAction(INSTALL), flags).getIntentSender());
-      }
-    } catch (IOException | RuntimeException e) {
-      if (id >= 0) try { pi.abandonSession(id); } catch (RuntimeException x) { /* already gone */ }
-      tell("error", "The download failed. Check your connection and try again.");
-    } finally { loading = false; }
-  }
   @Override protected void onNewIntent(Intent in) {
     super.onNewIntent(in);
     if (OPEN.equals(in.getAction())) { if (web != null) web.evaluateJavascript("location.hash='" + link(in) + "'", null); return; }
-    if (!INSTALL.equals(in.getAction())) return;
-    int status = in.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
-    if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
-      Intent ask = in.getParcelableExtra(Intent.EXTRA_INTENT);
-      try { if (ask != null) startActivity(ask); } catch (ActivityNotFoundException e) { tell("error", "Android could not open the installer."); }
-    } else if (status == PackageInstaller.STATUS_FAILURE_ABORTED) tell("error", "The update was cancelled.");
-    else if (status != PackageInstaller.STATUS_SUCCESS) tell("error", "Android could not install the update.");
   }
 
   /** window.Shell in the web code. Only bundled pages are ever loaded, so no other site can reach it. */
@@ -249,8 +202,6 @@ public class Main extends Activity {
     @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
     @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
     @JavascriptInterface public void timer(double at) { Reminders.timer(Main.this, (long) at); }
-    /** Whether the app icon may change with the day, and whether a round is running. */
-    @JavascriptInterface public void living(boolean on, boolean busy) { Living.set(Main.this, on); Living.busy = busy; }
     @JavascriptInterface public void focus(String live) { Focus.set(Main.this, live); }
     @JavascriptInterface public String focusNow() { return Focus.read(Main.this); }
     @JavascriptInterface public boolean canFloat() { return Settings.canDrawOverlays(Main.this); }
@@ -308,10 +259,6 @@ public class Main extends Activity {
     }
     @JavascriptInterface public void safety(String text) throws IOException { Reminders.write(new File(Reminders.folder(Main.this), "safety.json"), text); }
     @JavascriptInterface public void look(boolean dark) { runOnUiThread(() -> Main.this.look(dark)); }
-    @JavascriptInterface public void update(String address) {
-      if (loading || !address.startsWith(FROM)) return;
-      loading = true;
-      new Thread(() -> fetchUpdate(address)).start();
-    }
+    @JavascriptInterface public void update(String address) { runOnUiThread(() -> Updates.start(Main.this, address)); }
   }
 }

@@ -52,8 +52,7 @@ public class Reminders extends BroadcastReceiver {
     if (DAILY.equals(action)) post(c, false);
     else if (SNOOZE.equals(action)) snooze(c, in.getIntExtra("id", -1));
     if (TIMER.equals(action)) { timeUp(c); return; }
-    Living.refresh(c);
-    if (Living.CHANGE.equals(action)) return;
+    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) Updates.replaced(c);
     Focus.wake(c); // a session that was going on before a restart or an update
     arm(c); // after a restart, an update, a new time or time zone, and for tomorrow
     job(c);
@@ -109,7 +108,7 @@ public class Reminders extends BroadcastReceiver {
     am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring);
   }
   static void timeUp(Context c) {
-    if (Living.visible || !allowed(c)) return;
+    if (Main.visible || !allowed(c)) return;
     NotificationManager nm = c.getSystemService(NotificationManager.class);
     NotificationChannel ch = new NotificationChannel("timer", "Relax timer", NotificationManager.IMPORTANCE_HIGH);
     ch.enableVibration(true); ch.setVibrationPattern(new long[] { 0, 400, 200, 400, 200, 700 });
@@ -129,7 +128,6 @@ public class Reminders extends BroadcastReceiver {
         arm(this);
         if (!LocalTime.now().isBefore(time(this))) post(this, false);
         daily(this);
-        Living.refresh(this);
         jobFinished(p, false);
       }).start();
       return true;

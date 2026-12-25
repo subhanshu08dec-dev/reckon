@@ -2,6 +2,15 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.10.0
+
+- A new face: the ink-head with fire for hair is now the logo, the icon and the character everywhere.
+- Focus is completely redesigned. He catches fire when you start and burns hotter the longer you stay.
+- New progress page and friends list. Friends who are focusing are on fire too.
+- The floating timer is now him: he burns at the edge of your screen and unfolds into a card.
+- Updates are fixed. They continue by themselves after the permission, and never need the app to be reopened.
+- The changing app icon is gone.
+
 ## 1.9.0
 
 - New in Explore: Focus. Time your study and practice, each with its own daily goal.

@@ -13,7 +13,8 @@ import { store } from './store.ts';
 export interface Release { apk?: string; version: string; build: string; date: string; notes: string[] }
 export type UpdateState =
   | { kind: 'idle' } | { kind: 'checking' } | { kind: 'current' }
-  | { kind: 'available'; release: Release } | { kind: 'installing'; release: Release }
+  | { kind: 'available'; release: Release } | { kind: 'installing'; release: Release; /** Where the Android app stands. */ step?: 'progress' | 'permission' | 'confirm' | 'restart'; percent?: number }
+  | { kind: 'ready'; release: Release }
   | { kind: 'error'; message: string } | { kind: 'unsupported' };
 
 const shell = window.Shell;
@@ -23,6 +24,7 @@ const listeners = new Set<(s: UpdateState) => void>();
 let state: UpdateState = supported ? { kind: 'idle' } : { kind: 'unsupported' };
 let registration: ServiceWorkerRegistration | null = null;
 let reloading = false;
+let latest: Release | null = null;
 
 function set(next: UpdateState): void { state = next; for (const l of [...listeners]) l(state); }
 export const updateState = (): UpdateState => state;
@@ -35,7 +37,12 @@ export async function startUpdates(): Promise<void> {
   document.addEventListener('visibilitychange', auto);
   setInterval(auto, 600_000);
   if (shell) {
-    window.__update = (what, detail) => { if (what === 'error') set({ kind: 'error', message: detail }); };
+    window.__update = (what, detail) => {
+      if (what === 'error') { set({ kind: 'error', message: detail }); return; }
+      if (!('release' in state) && !latest) return;
+      const release = 'release' in state ? state.release : latest!;
+      if (what === 'ready') set({ kind: 'ready', release }); else set({ kind: 'installing', release, step: what as 'progress', percent: Number(detail) || 0 });
+    };
     auto();
     return;
   }
@@ -72,12 +79,13 @@ async function fetchRelease(): Promise<Release> {
 
 /** `quiet` checks run by themselves and stay silent unless there is something new. */
 export async function check(quiet = false): Promise<void> {
-  if (!supported || state.kind === 'installing' || state.kind === 'checking') return;
+  if (!supported || state.kind === 'installing' || state.kind === 'ready' || state.kind === 'checking') return;
   const before = state;
   if (!quiet) set({ kind: 'checking' });
   try {
     const [release] = await Promise.all([fetchRelease(), quiet ? null : new Promise((r) => setTimeout(r, 650))]);
     lastCheck = Date.now();
+    latest = release;
     if (release.build !== __BUILD__) set({ kind: 'available', release });
     else if (!quiet) set({ kind: 'current' });
   } catch {
@@ -88,7 +96,7 @@ export async function check(quiet = false): Promise<void> {
 
 /** Downloads the new version, hands over to it, and reloads. */
 export async function install(): Promise<void> {
-  if (state.kind !== 'available') return;
+  if (state.kind !== 'available' && state.kind !== 'ready') return;
   const { release } = state;
   set({ kind: 'installing', release });
   if (shell) { if (release.apk) shell.update(release.apk); return; }

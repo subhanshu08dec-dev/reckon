@@ -1,6 +1,5 @@
 import './styles/index.ts';
 import { flow } from './app.ts';
-import { occasion } from './core/occasion.ts';
 import { recordRound, summarise } from './core/progress.ts';
 import type { Answered } from './core/types.ts';
 import { openTab, refresh, start, TABS, type Route, type Screen, type Tab } from './router.ts';
@@ -73,9 +72,7 @@ const shell = window.Shell?.glass?.() ? window.Shell : null;
 document.documentElement.classList.toggle('native-bar', !!shell);
 if (!shell) bendBar(tabs.el.querySelector<HTMLElement>('.lens-track')!, 0.9);
 let tabAt = -1;
-let running = false;
-const tellIcon = (): void => window.Shell?.living?.(store.data.settings.living, running);
-const tellBar = (): void => { shell?.bar(tabAt, store.data.settings.theme === 'dark', covers.count > 0); };
+const tellBar = (): void => { shell?.bar(tabAt, darkNow(), covers.count > 0); };
 covers.changed = tellBar;
 window.__tab = (i) => { if (i !== tabAt) feedback.tap(); openTab(TABS[i]); };
 window.__tick = () => feedback.tick();
@@ -84,8 +81,6 @@ function onRoute(route: Route): void {
   const at = TABS.indexOf(route.name === 'revise' ? 'explore' : (route.name as Tab));
   bar.toggleAttribute('inert', at < 0);
   tabAt = at;
-  running = route.name === 'practice' || route.name === 'relax';
-  tellIcon();
   document.documentElement.classList.toggle('no-tabs', at < 0);
   if (at >= 0 && tabs.index !== at) tabs.set(at);
   paintTheme();
@@ -93,8 +88,10 @@ function onRoute(route: Route): void {
 }
 
 // ---- Theme ----
+/** Focus is always dark: its light comes from the fire. */
+const darkNow = (): boolean => store.data.settings.theme === 'dark' || document.documentElement.dataset.screen === 'focus';
 function paintTheme(): void {
-  const root = document.documentElement, dark = store.data.settings.theme === 'dark';
+  const root = document.documentElement, dark = darkNow();
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
   window.Shell?.look(dark || scene === 'celebrate' || scene === 'relax');
@@ -132,13 +129,12 @@ if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.setti
 start(build, onRoute);
 startFriends();
 // Coming back to the app: a new day may have begun, or a reminder was snoozed.
-store.subscribe((now, before) => { if (now.settings.living !== before.settings.living) tellIcon(); });
-let seenDay = today(), seenArt = occasion(new Date()).art;
+let seenDay = today();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   followPhone();
-  const art = occasion(new Date()).art, changed = takeSnoozes() || seenDay !== today() || seenArt !== art, scene = document.documentElement.dataset.screen ?? '';
-  seenDay = today(); seenArt = art;
+  const changed = takeSnoozes() || seenDay !== today(), scene = document.documentElement.dataset.screen ?? '';
+  seenDay = today();
   if (changed && ['home', 'explore', 'revise', 'streak', 'topic', 'stats'].includes(scene)) refresh();
 });
 if (!store.canSave) toast('This browser is blocking storage, so progress won’t be saved.', undefined, 9000);

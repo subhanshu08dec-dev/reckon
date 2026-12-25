@@ -53,7 +53,7 @@ public class Focus extends Service {
     }
     float share() { return Math.min(1, (base + ms) / (float) goal); }
     String name() { return study ? "Study" : "Practice"; }
-    int color() { return study ? 0xFF1F9D5C : 0xFF0A7CF0; }
+    int color() { return study ? 0xFFA62BFF : 0xFFFF4A0F; }
   }
   static Now now(Context c) { try { String s = read(c); return s.isEmpty() ? null : new Now(new JSONObject(s)); } catch (JSONException e) { return null; } }
 
@@ -68,7 +68,7 @@ public class Focus extends Service {
     try { c.startForegroundService(new Intent(c, Focus.class)); } catch (RuntimeException e) { Log.w("Reckon", "focus", e); }
   }
   /** The app came into view or left it. */
-  static void look(Context c) { Focus f = running; if (f == null) return; if (Living.visible) f.hidden = false; f.show(); }
+  static void look(Context c) { Focus f = running; if (f == null) return; if (Main.visible) f.hidden = false; f.show(); }
 
   void flip() {
     synchronized (Focus.class) {
@@ -108,7 +108,7 @@ public class Focus extends Service {
     Now n = now(this);
     if (n == null) { end(); return; }
     getSystemService(NotificationManager.class).notify(NOTE, note(n));
-    boolean want = !Living.visible && !hidden && Settings.canDrawOverlays(this);
+    boolean want = !Main.visible && !hidden && Settings.canDrawOverlays(this);
     if (want && bubble == null) try { bubble = new Bubble(this); } catch (RuntimeException e) { Log.w("Reckon", "bubble", e); }
     else if (!want && bubble != null) { bubble.gone(); bubble = null; }
     if (bubble != null) bubble.changed();

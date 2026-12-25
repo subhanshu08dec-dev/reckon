@@ -3,7 +3,7 @@
 .feature-text { display: grid; gap: 5px; max-width: 190px; }
 .feature-text b { font: 700 26px/1.1 'Inter Display', Inter, sans-serif; letter-spacing: -.03em; }
 .feature-text small { font-size: 14.5px; line-height: 1.3; font-weight: 500; }
-.feature .bead { width: 112px; flex: none; --op: #e4e0ff; --op-lit: #fff; --op-deep: #a79fee; }
+.feature .bead { width: 112px; flex: none; }
 .explore-h { font-size: 24px; margin: 26px 6px 3px; }
 .explore-p { color: var(--ink-2); margin: 0 6px 14px; }
 .places { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -62,12 +62,6 @@
 .scene .bead { width: auto; height: auto; }
 .scene .flame { overflow: visible; }
 .scene g, .scene path, .scene circle, .scene ellipse, .scene rect { transform-box: view-box; }
-.scene-fire .bead { --op: #ff8f4a; --op-lit: #ffd9a0; --op-deep: #b1402c; }
-.scene-sea .bead { --op: #ffc53d; --op-lit: #fff0b3; --op-deep: #d9782a; }
-.scene-rain .bead { --op: #8fb4ff; --op-lit: #e0ecff; --op-deep: #4f6fc4; }
-.scene-nature .bead { --op: #ff86ac; --op-lit: #ffd9e6; --op-deep: #cc3f78; }
-.scene-night .bead { --op: #a99bff; --op-lit: #e9e4ff; --op-deep: #6350cf; }
-.scene-calm .bead { --op: #a5efe0; --op-lit: #fff; --op-deep: #43a9ab; }
 .scene .who { transform-origin: 180px 400px; }
 .scene-fire .who { transform-origin: 118px 412px; animation: lean 5.2s ease-in-out infinite; }
 .scene-fire .stick { transform-origin: 150px 386px; animation: turn-over 5.2s ease-in-out infinite; }

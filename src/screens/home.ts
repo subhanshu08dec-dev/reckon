@@ -1,7 +1,6 @@
 import { flow, sizeText } from '../app.ts';
 import { dayKey } from '../core/dates.ts';
 import { hm, liveMs } from '../core/focus.ts';
-import { occasion } from '../core/occasion.ts';
 import { currentStreak } from '../core/progress.ts';
 import { isDue } from '../core/revision.ts';
 import { OPS, OP_INFO, type Op } from '../core/types.ts';
@@ -25,8 +24,7 @@ export function homeScreen(): Screen {
 
   const chip = pressable(h('button', { class: `streak-chip${day?.done ? ' is-lit' : ''}`, 'aria-label': `${plural(streak, 'day')} streak`, on: { click: () => openTab('streak') } }, smallFlame(), h('b', null, streak)), { grow: 1.1 });
 
-  // The logo and the greeting follow the time of day and festivals, like the app icon.
-  const now = occasion(new Date()), mark = h('img', { class: 'mark', src: `marks/${now.art}.webp`, alt: '', width: 46, height: 46 });
+  const hour = new Date().getHours(), hello = hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon', mark = h('span', { class: 'mark' }, new Bead('calm').el);
 
   // The day's practice as a tube that fills from red to green.
   const mood: Mood = asked >= goal ? 'happy' : asked ? 'calm' : 'asleep';
@@ -52,7 +50,7 @@ export function homeScreen(): Screen {
   tellFocus();
   const beat = live ? window.setInterval(tellFocus, 1000) : 0;
   const el = h('main', { class: 'page home' },
-    h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, now.hello))), chip),
+    h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, hello))), chip),
     card, focusRow, reviseRow, h('div', { class: 'ops' }, cards), random);
 
   return {

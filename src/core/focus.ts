@@ -106,3 +106,11 @@ export function readLive(raw: string | null | undefined): Live | null {
     return { id: v.id, kind: v.kind as Kind, since: v.since, parts: v.parts.filter((p): p is [number, number] => Array.isArray(p) && typeof p[0] === 'number' && typeof p[1] === 'number' && p[1] >= p[0]) };
   } catch { return null; }
 }
+
+/** How hot a session has become. It starts burning at once, and every stretch without stopping makes it hotter. */
+const STAGES: [minute: number, name: string][] = [[0, 'Warming up'], [10, 'Burning'], [25, 'Blazing'], [50, 'On fire'], [90, 'White hot']];
+export const heatOf = (ms: number): number => 0.42 + 0.58 * (1 - Math.exp(-ms / MINUTE / 38));
+export function stageOf(ms: number): { name: string; next: string | null; left: number } {
+  const m = ms / MINUTE, i = STAGES.findLastIndex(([at]) => m >= at), after = STAGES[i + 1];
+  return { name: STAGES[Math.max(0, i)][1], next: after?.[1] ?? null, left: after ? Math.ceil(after[0] - m) : 0 };
+}

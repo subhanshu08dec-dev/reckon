@@ -57,6 +57,8 @@ There are no runtime dependencies. esbuild and TypeScript are used only to build
 
 The typeface is Inter Display (SIL Open Font License, see `public/fonts/LICENSE-Inter.txt`).
 
+The character is drawn by `scripts/art/hero.mjs`, which also writes all icons. The large figures use Poppins (SIL Open Font License 1.1), cut down to digits.
+
 ## Friends
 
 The friends list of the Focus page uses a small Supabase database. Its tables cannot be read directly: the app can only call six functions, and each asks for a secret that stays on the phone. The key in `src/services/friends.ts` is Supabase's publishable key, which is made to be public. Shared with accepted friends: name, today's focus time and goal, focus streak, and whether the timer is running.

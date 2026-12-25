@@ -37,8 +37,7 @@ export function settingsScreen(): Screen {
   const el = h('main', { class: 'page settings' },
     h('header', { class: 'top' }, h('h1', null, 'Settings')),
     group('Appearance', h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Dark mode')), themeSwitch.el),
-      h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Match the phone'), h('small', null, 'Follows the phone’s dark mode.')), autoTheme.el),
-      !!window.Shell?.living && flag('living', 'Living app icon', 'Changes for morning, afternoon, night and festivals. Your home screen shows it after you leave the app.')),
+      h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Match the phone'), h('small', null, 'Follows the phone’s dark mode.')), autoTheme.el)),
     group('Practice', h('div', { class: 'pad-in' }, lengthControl(), difficultyControl()),
       flag('randomRound', 'Random question mode', 'Adds a round on Home that shuffles all four operations.'),
       flag('negatives', 'Negative answers', 'Allows questions like 7 − 45 in subtraction.'),
@@ -66,11 +65,11 @@ export function settingsScreen(): Screen {
 
   function drawUpdate(): void {
     const u = updateState(), busy = u.kind === 'checking' || u.kind === 'installing';
-    const text = { idle: 'Look for a newer version.', checking: 'Checking…', current: 'You have the latest version.', installing: isAndroidApp ? 'Downloading. Android then asks you to confirm.' : 'Downloading the update. The app restarts by itself.', available: '', error: '', unsupported: 'This is a preview copy. Updates work in the installed app.' }[u.kind];
+    const text = { idle: 'Look for a newer version.', checking: 'Checking…', current: 'You have the latest version.', installing: !isAndroidApp ? 'Downloading the update. The app restarts by itself.' : u.kind === 'installing' ? { progress: `Downloading, ${u.percent ?? 0}%`, permission: 'Turn on “Allow from this source”, then come back. The update goes on by itself.', confirm: 'Tap Update in Android’s message.', restart: 'Installing. Reckon closes for a moment.' }[u.step ?? 'progress'] : '', ready: 'The update is downloaded. Tap Install to finish.', available: '', error: '', unsupported: 'This is a preview copy. Updates work in the installed app.' }[u.kind];
     const line = u.kind === 'error' ? u.message : u.kind === 'available' ? `Version ${u.release.version}${u.release.version === __VERSION__ ? ' has a newer build' : ' is available'}.` : text;
-    const button = pressable(u.kind === 'available'
-      ? h('button', { class: 'cta slim', on: { click: () => void install() } }, 'Update and restart')
-      : h('button', { class: `cta quiet slim${busy ? ' busy' : ''}`, disabled: busy || u.kind === 'unsupported', on: { click: () => void check() } }, 'Check for updates'), { grow: 1.02 });
+    const button = pressable(u.kind === 'available' || u.kind === 'ready'
+      ? h('button', { class: 'cta slim', on: { click: () => void install() } }, u.kind === 'ready' ? 'Install' : 'Update and restart')
+      : h('button', { class: `cta quiet slim${busy ? ' busy' : ''}`, disabled: busy || u.kind === 'unsupported', on: { click: () => void check() } }, u.kind === 'installing' ? 'Updating…' : 'Check for updates'), { grow: 1.02 });
     update.replaceChildren(
       h('div', { class: 'row still' }, h('span', { class: 'row-text' }, h('b', null, 'Version'), h('small', { class: 'num' }, `Build ${__BUILD__}`)), h('span', { class: 'row-value num' }, __VERSION__)),
       h('div', { class: 'pad-in' }, button, h('p', { class: `update-line is-${u.kind}` }, u.kind === 'current' && icon('check'), line),

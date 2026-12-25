@@ -63,4 +63,3 @@ input, textarea { font: inherit; font-size: 17px; color: var(--ink); background:
 .how { display: grid; gap: 11px; } .how p { text-wrap: pretty; }
 .sheet .list { max-height: 44vh; overflow: auto; touch-action: pan-y; }
 .edit .top { position: sticky; top: calc(var(--safe-top) + 8px); z-index: 6; }
-.bead[data-op='mix'] { --op: #dfe3ea; --op-lit: #fff; --op-deep: #8f98a8; }

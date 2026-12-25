@@ -6,11 +6,11 @@ import { feedback } from '../services/feedback.ts';
 import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
-import { Chart, type ChartData } from '../ui/chart.ts';
+import { curve } from '../ui/chart.ts';
 import { h, percent, plural, svg } from '../ui/dom.ts';
+import { Fire } from '../ui/fire.ts';
 import { icon } from '../ui/icons.ts';
-import { segment } from '../ui/lens.ts';
-import { animate, burst, EASE } from '../ui/motion.ts';
+import { animate, burst } from '../ui/motion.ts';
 import { pressable } from '../ui/press.ts';
 import { Roll } from '../ui/roll.ts';
 import { openSheet, toast } from '../ui/sheet.ts';
@@ -18,26 +18,47 @@ import { Tube } from '../ui/tube.ts';
 import { longDay } from '../ui/week.ts';
 import { friendsView } from './friends.ts';
 
+/**
+ * Focus. The idea: the character is made of ink and his hair is fire. Starting a session lights him, staying with it
+ * makes him burn hotter, a pause leaves embers. Everything measured is a row of small marks that light up, like the
+ * marks on an oven dial. Study burns violet, practice burns orange.
+ */
 export const KIND_NAME: Record<F.Kind, string> = { study: 'Study', practice: 'Practice' };
 export const KIND_ICON = { study: 'book', practice: 'pencil' } as const;
 /** What a screen part needs while it is shown. */
 export interface View { el: HTMLElement[]; tick?: () => void; stop?: () => void }
 
-const kept = { view: 0, kind: 'study' as F.Kind, heat: 0, graph: 0 };
+const kept = { view: 0, kind: 'study' as F.Kind, heat: 0 };
 const today = (): DayKey => dayKey(new Date());
-const digits = (ms: number): string => { const s = Math.floor(ms / 1000), two = (n: number): string => String(n).padStart(2, '0'); return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`; };
+const two = (n: number): string => String(n).padStart(2, '0');
+const digits = (ms: number): string => { const s = Math.floor(ms / 1000); return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`; };
+const plain = (ms: number): string => { const m = Math.floor(ms / 60_000); return `${Math.floor(m / 60)}h ${two(m % 60)}m`; };
+
+/** Large figures in which every digit has its own fixed place, so running time never wobbles. */
+function setFigures(el: HTMLElement, text: string): void {
+  if (el.dataset.text === text) return;
+  el.dataset.text = text; el.setAttribute('aria-label', text);
+  const have = [...el.children] as HTMLElement[];
+  if (have.length !== text.length) el.replaceChildren(...[...text].map(() => h('i')));
+  [...el.children].forEach((c, i) => { if (c.textContent !== text[i]) { c.textContent = text[i]; c.className = /\d/.test(text[i]) ? '' : text[i] === ':' ? 'colon' : text[i] === ' ' ? 'gap' : text[i] === ',' ? 'comma' : 'unit'; } });
+}
+/** A choice between words. The chosen one lights up, nothing slides. */
+export function words(names: string[], at: number, choose: (i: number) => void, cls = ''): HTMLElement {
+  const all = names.map((n, i) => h('button', { 'aria-pressed': String(i === at), on: { click: () => { if (all[i].getAttribute('aria-pressed') === 'true') return; all.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j))); feedback.tick(); choose(i); } } }, n));
+  return h('div', { class: `words ${cls}`, role: 'group' }, all);
+}
+/** A row of marks, lit up to `share`. */
+export const marks = (share: number, cls = ''): HTMLElement => h('span', { class: `marks ${cls}`, style: { '--p': percent(Math.min(1, share)) } }, h('i'));
 
 export function focusScreen(): Screen {
   let view: View = { el: [] };
   const hold = h('div', { class: 'focus-body' }), makers = [timerView, dashboardView, friendsView];
   const show = (): void => { view.stop?.(); view = makers[kept.view](); hold.replaceChildren(...view.el); };
-  const pick = segment('View', ['Timer', 'Dashboard', 'Friends'], kept.view, (i) => { kept.view = i; show(); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'ease-out', fill: 'none' }); });
-  pick.el.classList.add('wide');
+  const pick = words(['Timer', 'Progress', 'Friends'], kept.view, (i) => { kept.view = i; show(); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'none' }); }, 'focus-nav');
   show();
-  const beat = window.setInterval(() => view.tick?.(), 500);
+  const beat = window.setInterval(() => view.tick?.(), 250);
   return {
-    el: h('main', { class: 'page focus' }, h('header', { class: 'top' }, pressable(h('button', { class: 'round-btn', 'aria-label': 'Back', on: { click: back } }, icon('back')), { grow: 1.14 }), h('h1', null, 'Focus'),
-      pressable(h('button', { class: 'round-btn', 'aria-label': 'Daily goals', on: { click: openGoals } }, icon('settings')), { grow: 1.14 })), pick.el, hold),
+    el: h('main', { class: 'focus' }, h('header', { class: 'focus-top' }, h('button', { class: 'bare', 'aria-label': 'Back', on: { click: back } }, icon('back')), pick, h('button', { class: 'bare', 'aria-label': 'Daily goals', on: { click: openGoals } }, icon('settings'))), hold),
     leave: () => { clearInterval(beat); view.stop?.(); },
   };
 }
@@ -54,77 +75,98 @@ function openGoals(): void {
 }
 
 // ---- Timer ----
-const R = 104, ROUND = 2 * Math.PI * R;
-const PROP = {
-  study: '<g stroke-linejoin="round"><path d="M80 112C68 103 48 101 30 104V74c18-3 38-1 50 8 12-9 32-11 50-8v30c-18-3-38-1-50 8Z" fill="#0c5b3e"/><path d="M80 106C69 98 51 96 35 98V71c17-2 34 0 45 8 11-8 28-10 45-8v27c-16-2-34 0-45 8Z" fill="#fff"/><path d="M80 79v27" stroke="#c9d6cf" stroke-width="2.500"/><path d="M43 79c10-1 20 1 28 5M43 87c10-1 20 1 28 5M117 79c-10-1-20 1-28 5M117 87c-10-1-20 1-28 5" stroke="#b9c9c1" stroke-width="2.500" fill="none" stroke-linecap="round"/></g>',
-  practice: '<rect x="32" y="84" width="96" height="34" rx="7" fill="#0b4aa3"/><rect x="36" y="80" width="88" height="32" rx="5" fill="#fff"/><path d="M46 91h12M52 85v12M66 91h12M94 87l8 8M102 87l-8 8" stroke="#9db7dc" stroke-width="3.200" stroke-linecap="round"/><g class="pencil"><path d="m92 104 4-14 26-32 10 8-26 32Z" fill="#ffc531"/><path d="m92 104 4-14 10 8Z" fill="#ffe6bd"/><path d="m92 104 1.600-5.500 4 3.200Z" fill="#2b2b2e"/><path d="m122 58 5-6 10 8-5 6Z" fill="#ff7d92"/></g>',
-};
-function timerView(): View {
-  const l0 = focus.live;
-  if (l0) kept.kind = l0.kind;
-  let kind = kept.kind, won = false;
-  const bead = new Bead('calm', 'mix'), prop = h('div', { class: 'dial-prop' });
-  const ring = svg(`<svg class="dial-ring" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="${R}" class="ring-track"/><circle cx="120" cy="120" r="${R}" class="ring-fill" stroke-dasharray="${ROUND}" transform="rotate(-90 120 120)"/></svg>`), arc = ring.querySelector<SVGCircleElement>('.ring-fill')!;
-  const time = h('div', { class: 'dial-time num', role: 'timer' }), say = h('p', { class: 'dial-say num' });
-  const go = pressable(h('button', { class: 'cta focus-go', on: { click: begin } }), { grow: 1.03 });
-  const hold = pressable(h('button', { class: 'round-btn on-color big', on: { click: () => { if (focus.live?.since) focus.pause(); else { focus.resume(); offerBubble(); } } } }), { grow: 1.12 });
-  const run = h('div', { class: 'focus-controls' }, labelled(pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Delete this session', on: { click: askDrop } }, icon('trash')), { grow: 1.12 }), 'Delete'), hold,
-    labelled(pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Finish and save', on: { click: finish } }, icon('check')), { grow: 1.12 }), 'Save'));
-  const stage = h('section', { class: 'focus-stage' }, h('div', { class: 'motes', 'aria-hidden': 'true' }, Array.from({ length: 9 }, (_, i) => h('i', { style: { '--x': `${(i * 37 + 9) % 96}%`, '--d': `${-i * 1.7}s`, '--s': `${3 + (i % 3) * 1.6}px` } }))),
-    h('div', { class: 'dial' }, h('i', { class: 'dial-halo' }), ring, h('div', { class: 'dial-in' }, h('div', { class: 'dial-bead' }, bead.el, prop), time, say)), h('div', { class: 'focus-foot' }, go, run));
+const N = 104, FROM = 140, SWEEP = 260;
+const point = (deg: number, r: number): [number, number] => { const a = (deg * Math.PI) / 180; return [170 + Math.cos(a) * r, 170 + Math.sin(a) * r]; };
+/** The dial: one mark for every hundredth of the goal, a longer one with a number for every hour. */
+class Dial {
+  readonly el = svg('<svg class="dial" viewBox="0 0 340 340" aria-hidden="true"><g class="dial-off"></g><g class="dial-lit"></g><g class="dial-hours"></g><circle class="dial-head" r="5"/></svg>');
+  private lit = this.el.querySelector('.dial-lit')!; private head = this.el.querySelector<SVGElement>('.dial-head')!; private hours = this.el.querySelector('.dial-hours')!;
+  private goal = 0; private shown = -1;
+  constructor() {
+    const mark = (i: number): string => { const a = FROM + (SWEEP * i) / (N - 1), [x, y] = point(a, 164), [u, v] = point(a, 151); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${u.toFixed(1)} ${v.toFixed(1)}"${i % 2 ? '' : ''} style="--i:${(i / N).toFixed(3)}"/>`; };
+    const all = Array.from({ length: N }, (_, i) => mark(i)).join('');
+    for (const g of ['.dial-off', '.dial-lit']) this.el.querySelector(g)!.append(...svg(`<svg>${all}</svg>`).childNodes);
+  }
+  set(share: number, goal: number): void {
+    if (goal !== this.goal) {
+      this.goal = goal;
+      const every = goal > 480 ? 120 : 60, list: string[] = [];
+      for (let m = every; m <= goal; m += every) { const [x, y] = point(FROM + (SWEEP * m) / goal, 134); list.push(`<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" data-at="${m / goal}">${m / 60}h</text>`); }
+      this.hours.replaceChildren(...svg(`<svg>${list.join('')}</svg>`).childNodes);
+      this.shown = -1;
+    }
+    const n = share <= 0 ? 0 : Math.max(1, Math.round(share * N));
+    const [x, y] = point(FROM + SWEEP * share, 157.5);
+    this.head.setAttribute('cx', x.toFixed(1)); this.head.setAttribute('cy', y.toFixed(1)); this.head.style.opacity = share > 0 && share < 1 ? '1' : '0';
+    if (n === this.shown) return;
+    [...this.lit.children].forEach((m, i) => m.classList.toggle('on', i < n));
+    this.hours.querySelectorAll('text').forEach((t) => t.classList.toggle('on', Number(t.dataset.at) <= share + 0.001));
+    this.shown = n;
+  }
+}
 
-  const cards = F.KINDS.map((k) => {
-    const done = h('b', { class: 'num' }), of = h('small', { class: 'num' }), bar = h('i');
-    const el = pressable(h('button', { class: 'goal-card  card', 'data-kind': k, on: { click: () => choose(k) } }, h('span', { class: 'goal-top' }, h('i', { class: 'kind-dot' }, icon(KIND_ICON[k])), h('span', null, KIND_NAME[k])), done, of, h('span', { class: 'meter' }, bar)), { grow: 1.03 });
-    return { k, el, draw: (d: F.FocusDay): void => { done.textContent = F.hm(d[k]); of.textContent = d[k] >= d.goals[k] * 60_000 ? `Goal of ${F.mins(d.goals[k])} reached` : `of ${F.mins(d.goals[k])}`; bar.style.width = percent(Math.min(1, d[k] / (d.goals[k] * 60_000 || 1))); el.classList.toggle('is-done', d[k] >= d.goals[k] * 60_000); } };
+function timerView(): View {
+  if (focus.live) kept.kind = focus.live.kind;
+  let kind = kept.kind, won = false;
+  const bead = new Bead('calm'), dial = new Dial(), fire = new Fire({ x: 0.5, y: 0.585, radius: 0.108 }, kind, 0);
+  const time = h('div', { class: 'figures', role: 'timer' }), say = h('b'), next = h('span', { class: 'num' }), line = h('p', { class: 'focus-say' }, say, next);
+  const go = pressable(h('button', { class: 'ignite', on: { click: begin } }), { grow: 1.03 });
+  const hold = pressable(h('button', { class: 'hold', on: { click: () => { feedback.tap(); if (focus.live?.since) focus.pause(); else { focus.resume(); fire.flare(); offerBubble(); } } } }), { grow: 1.04 });
+  const run = h('div', { class: 'focus-controls' }, pressable(h('button', { class: 'side-act', 'aria-label': 'Delete this session', on: { click: askDrop } }, icon('trash'), h('span', null, 'Delete')), { grow: 1.08 }), hold,
+    pressable(h('button', { class: 'side-act', 'aria-label': 'Finish and save', on: { click: finish } }, icon('check'), h('span', null, 'Save')), { grow: 1.08 }));
+  const stage = h('section', { class: 'hearth' }, h('i', { class: 'hearth-floor' }), fire.el, dial.el, h('button', { class: 'hearth-bead', 'aria-label': 'Poke him', on: { click: () => { bead.hop(14); fire.flare(); feedback.tap(); } } }, bead.el), time, line);
+
+  const lanes = F.KINDS.map((k) => {
+    const done = h('b'), of = h('small', { class: 'num' }), bar = marks(0);
+    const el = pressable(h('button', { class: 'lane goal-card', 'data-kind': k, on: { click: () => choose(k) } }, h('span', { class: 'lane-top' }, h('span', { class: 'lane-name' }, KIND_NAME[k]), done, of), bar), { grow: 1.02 });
+    return { k, el, draw: (d: F.FocusDay): void => { const full = d[k] >= d.goals[k] * 60_000; done.textContent = F.hm(d[k]); of.textContent = full ? 'goal reached' : `of ${F.mins(d.goals[k])}`; bar.style.setProperty('--p', percent(Math.min(1, d[k] / (d.goals[k] * 60_000 || 1)))); el.classList.toggle('is-done', full); } };
   });
-  const list = h('div');
+  const list = h('div'), wrap = h('div', { class: 'burn' }, stage, h('div', { class: 'focus-acts' }, go, run), h('div', { class: 'lanes' }, lanes.map((l) => l.el)), list);
   const off = focus.subscribe(state);
   state(); won = reached();
 
-  return { el: [stage, h('div', { class: 'goal-cards' }, cards.map((c) => c.el)), list], tick, stop: off };
+  return { el: [wrap], tick, stop: () => { off(); fire.stop(); } };
 
-  function labelled(b: HTMLElement, text: string): HTMLElement { return h('div', { class: 'under' }, b, h('span', { 'aria-hidden': 'true' }, text)); }
   function day(): F.FocusDay { return focus.days()[today()] ?? F.focusDay(store.data.focus, today()); }
   function reached(): boolean { const d = day(); return d[kind] >= d.goals[kind] * 60_000; }
   function choose(k: F.Kind): void {
     if (k === kind) return;
     if (focus.live) { toast(`Save your ${KIND_NAME[kind].toLowerCase()} session first, then switch.`); return; }
     kind = kept.kind = k; won = reached();
-    state();
-    animate(bead.el.parentElement!, [{ transform: 'scale(.8) translateY(8px)' }, { transform: 'none' }], { ease: EASE.pop, fill: 'none' });
+    state(); bead.nudge();
   }
   /** Everything that changes when a session starts, pauses or ends. */
   function state(): void {
     const l = focus.live, now = l ? (l.since ? 'running' : 'paused') : 'ready';
     if (l && l.kind !== kind) kind = kept.kind = l.kind;
-    stage.dataset.state = now; stage.dataset.kind = kind;
-    prop.replaceChildren(svg(`<svg viewBox="0 0 160 132" aria-hidden="true">${PROP[kind]}</svg>`));
-    bead.mood(now === 'paused' ? 'asleep' : reached() ? 'happy' : 'calm');
-    go.replaceChildren(icon('play'), `Start ${KIND_NAME[kind].toLowerCase()}`);
+    wrap.dataset.state = now; wrap.dataset.kind = kind;
+    bead.mood(now === 'running' ? 'calm' : now === 'paused' ? 'asleep' : reached() ? 'happy' : 'calm');
+    go.replaceChildren(`Start ${KIND_NAME[kind].toLowerCase()}`);
     go.hidden = !!l; run.hidden = !l;
-    hold.replaceChildren(icon(now === 'paused' ? 'play' : 'pause')); hold.setAttribute('aria-label', now === 'paused' ? 'Continue' : 'Pause');
-    for (const c of cards) c.el.setAttribute('aria-pressed', String(c.k === kind));
-    sessions();
-    tick();
+    hold.replaceChildren(icon(now === 'paused' ? 'play' : 'pause'), now === 'paused' ? 'Continue' : 'Pause');
+    for (const x of lanes) x.el.setAttribute('aria-pressed', String(x.k === kind));
+    sessions(); tick();
   }
   function tick(): void {
-    const l = focus.live, d = day(), text = digits(l ? F.liveMs(l, Date.now()) : 0), share = Math.min(1, d[kind] / (d.goals[kind] * 60_000 || 1));
-    if (time.textContent !== text) time.textContent = text;
-    time.classList.toggle('long', text.length > 5);
-    const line = l && !l.since ? 'Paused' : `${F.hm(d[kind])} of ${F.mins(d.goals[kind])} today`;
-    if (say.textContent !== line) say.textContent = line;
-    arc.style.strokeDashoffset = String(ROUND * (1 - share)); arc.style.opacity = share > 0 ? '1' : '0';
-    for (const c of cards) c.draw(d);
+    const l = focus.live, ms = l ? F.liveMs(l, Date.now()) : 0, d = day(), share = Math.min(1, d[kind] / (d.goals[kind] * 60_000 || 1)), hot = F.stageOf(ms);
+    setFigures(time, l ? digits(ms) : plain(d[kind]));
+    time.classList.toggle('long', !!l && ms >= 3_600_000);
+    const [a, b] = !l ? [reached() ? 'Goal reached' : `of ${F.mins(d.goals[kind])} today`, ''] : !l.since ? ['Paused', 'He keeps the embers warm'] : [hot.name, hot.next ? `${hot.next} in ${hot.left} min` : 'As hot as it gets'];
+    if (say.textContent !== a) say.textContent = a;
+    if (next.textContent !== b) next.textContent = b;
+    dial.set(share, d.goals[kind]);
+    fire.burn(l?.since ? F.heatOf(ms) : l ? 0.13 : 0, kind);
+    wrap.style.setProperty('--hot', String(l?.since ? F.heatOf(ms) : l ? 0.22 : 0.1));
+    for (const x of lanes) x.draw(d);
     if (!won && share >= 1) {
       won = true;
-      bead.mood('happy'); bead.hop(30); feedback.finish();
+      bead.mood('happy'); bead.hop(30); fire.flare(); feedback.finish();
       const r = stage.getBoundingClientRect();
-      burst(stage, { x: r.width / 2, y: 160, count: 26, colors: ['#fff', '#b9f5cf', '#ffe27a'], spread: 200, size: 7 });
+      burst(stage, { x: r.width / 2, y: 190, count: 30, colors: kind === 'study' ? ['#fff', '#ff5ce1', '#a62bff'] : ['#fff', '#ffb01f', '#ff4a0f'], spread: 210, size: 7 });
       toast(d.done ? 'Both goals reached. This day is complete.' : `${KIND_NAME[kind]} goal reached for today`);
     }
   }
-  function begin(): void { feedback.tap(); focus.start(kind); bead.hop(18); offerBubble(); }
+  function begin(): void { feedback.leap(); focus.start(kind); bead.hop(22); fire.flare(); offerBubble(); }
   function finish(): void {
     const l = focus.live;
     if (!l) return;
@@ -140,8 +182,8 @@ function timerView(): View {
   }
   function sessions(): void {
     const k = today(), all = store.data.focus.sessions.filter((s) => s.by[k]);
-    list.replaceChildren(...(all.length ? [h('h2', { class: 'focus-h' }, 'Today’s sessions'), h('div', { class: 'list  card' }, all.map((s) => h('div', { class: 'row', 'data-kind': s.kind }, h('i', { class: 'kind-dot' }, icon(KIND_ICON[s.kind])), h('span', { class: 'row-text' }, h('b', null, KIND_NAME[s.kind]), h('small', null, clockTime.format(new Date(s.id)))), h('b', { class: 'num' }, F.hm(s.by[k])),
-      pressable(h('button', { class: 'row-act', 'aria-label': `Delete ${KIND_NAME[s.kind]} session, ${F.hm(s.by[k])}`, on: { click: () => { const undo = focus.remove(s.id); toast('Session deleted', { label: 'Undo', run: undo }, 5000); } } }, icon('trash')), { grow: 1.12 }))))] : []));
+    list.replaceChildren(...(all.length ? [h('h2', { class: 'focus-h' }, 'Today’s sessions'), h('div', { class: 'log' }, all.map((s) => h('div', { class: 'log-row', 'data-kind': s.kind }, h('i'), h('span', null, h('b', null, KIND_NAME[s.kind]), h('small', null, `Started ${clockTime.format(new Date(s.id))}`)), h('b', { class: 'fig' }, F.hm(s.by[k])),
+      h('button', { class: 'row-act', 'aria-label': `Delete ${KIND_NAME[s.kind]} session, ${F.hm(s.by[k])}`, on: { click: () => { const undo = focus.remove(s.id); toast('Session deleted', { label: 'Undo', run: undo }, 5000); } } }, icon('trash')))))] : []));
   }
 }
 const clockTime = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -152,26 +194,44 @@ function offerBubble(): void {
   if (offered || !window.Shell?.canFloat || window.Shell.canFloat()) return;
   offered = true;
   try { if (localStorage.getItem('reckon.nobubble')) return; } catch { /* storage is blocked */ }
-  openSheet('Show the timer over other apps?', (close) => [h('p', { class: 'sheet-text' }, 'A small bubble shows your focus time while you use other apps. Tap it to pause or to come back here. Turn on “Reckon” on the next screen.'),
+  openSheet('Show the timer over other apps?', (close) => [h('p', { class: 'sheet-text' }, 'Your burning friend sits at the edge of the screen while you use other apps. Tap him to see the time, pause, or come back here. Turn on “Reckon” on the next screen.'),
     h('p', { class: 'control-note' }, 'If Android calls it a restricted setting: open App info for Reckon, tap the three dots and allow restricted settings, then try again.'),
     pressable(h('button', { class: 'cta', on: { click: () => { close(); window.Shell!.fix('float'); } } }, 'Turn it on')), pressable(h('button', { class: 'cta quiet', on: { click: () => { try { localStorage.setItem('reckon.nobubble', '1'); } catch { /* storage is blocked */ } close(); } } }, 'Not now'))]);
 }
 
-// ---- Dashboard ----
+// ---- Progress ----
 const monthName = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }), shortMonth = new Intl.DateTimeFormat('en-IN', { month: 'short' }), narrow = new Intl.DateTimeFormat('en-IN', { weekday: 'narrow' });
 function dashboardView(): View {
-  const el = h('div');
+  const el = h('div', { class: 'board' }), bead = new Bead('calm'), fire = new Fire({ x: 0.5, y: 0.7, radius: 0.165 }, 'study', 0);
+  const number = h('div', { class: 'figures' }), words2 = h('p'), week = h('div', { class: 'streak-week' });
+  const hero = h('section', { class: 'streak-hero2' }, h('div', { class: 'streak-say' }, number, h('h2', null, 'day focus streak'), words2), h('div', { class: 'streak-fire' }, fire.el, bead.el), week);
+  const rest = h('div');
   const draw = (): void => {
-    const days = focus.days(), k = today(), now = currentStreak(days, k), done = days[k]?.done, d = days[k] ?? F.focusDay(store.data.focus, k), left = F.KINDS.filter((x) => d[x] < d.goals[x] * 60_000).map((x) => `${F.hm(Math.ceil((d.goals[x] * 60_000 - d[x]) / 60_000) * 60_000)} of ${KIND_NAME[x].toLowerCase()}`);
-    const cell = (value: string, name: string): HTMLElement => h('div', { class: 'card' }, h('b', { class: 'num' }, value), h('span', null, name));
-    el.replaceChildren(
-      h('section', { class: `focus-streak${done ? ' is-lit' : ''}` }, h('div', null, h('p', { class: 'num' }, now), h('h2', null, 'day focus streak'), h('small', null, done ? 'Today is complete. Well done.' : `${left.join(' and ')} left today`)), new Bead(done ? 'happy' : now ? 'calm' : 'asleep', 'mix').el),
-      h('div', { class: 'focus-facts' }, cell(plural(longestStreak(days), 'day'), 'longest streak'), cell(String(Object.values(days).filter((x) => x.done).length), 'successful days'),
-        cell(Math.floor(F.totalMs(days) / 60_000).toLocaleString('en-IN'), 'total focus minutes'), cell(percent(F.averageCompletion(days, k)), 'avg. completion')),
-      heatCard(days, k), graphCard(days, k));
+    const days = focus.days(), k = today(), now = currentStreak(days, k), d = days[k] ?? F.focusDay(store.data.focus, k), left = F.KINDS.filter((x) => d[x] < d.goals[x] * 60_000).map((x) => `${F.hm(Math.ceil((d.goals[x] * 60_000 - d[x]) / 60_000) * 60_000)} of ${KIND_NAME[x].toLowerCase()}`);
+    setFigures(number, String(now));
+    words2.textContent = d.done ? 'Today is complete.' : `${left.join(' and ')} to go today.`;
+    bead.mood(d.done ? 'happy' : now ? 'calm' : 'asleep'); fire.burn(d.done ? 1 : now ? 0.72 + Math.min(0.28, now / 30) : 0.1);
+    week.replaceChildren(...Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)).map((x) => h('div', { class: `ember${days[x]?.done ? ' on' : ''}${x === k ? ' now' : ''}`, 'aria-label': `${longDay(x)}: ${percent(F.completion(days[x]))} done` }, h('i', { style: { '--p': percent(F.completion(days[x])) } }, days[x]?.done && icon('check')), h('span', { 'aria-hidden': 'true' }, narrow.format(toDate(x))))));
+    rest.replaceChildren(...tiles(days, k, now), heatCard(days, k), graphCard(days, k));
   };
+  el.append(hero, rest);
   draw();
-  return { el: [el], stop: focus.subscribe(draw) };
+  return { el: [el], stop: ((off) => () => { off(); fire.stop(); })(focus.subscribe(draw)) };
+}
+function tiles(days: F.Focus['days'], k: DayKey, now: number): HTMLElement[] {
+  const best = longestStreak(days), won = Object.values(days).filter((d) => d.done).length, avg = F.averageCompletion(days, k), minutes = Math.floor(F.totalMs(days) / 60_000);
+  const last = (n: number): DayKey[] => Array.from({ length: n }, (_, i) => addDays(k, i - n + 1));
+  const fig = (text: string): HTMLElement => { const e = h('div', { class: 'figures' }); setFigures(e, text); return e; };
+  // Completion as a sun on its way over the sky.
+  const X = (t: number): number => 14 + t * 292, Y = (t: number): number => 62 - Math.sin(Math.PI * (0.14 + t * 0.72)) * 48 + 18, path = (to: number): string => Array.from({ length: 41 }, (_, i) => `${i ? 'L' : 'M'}${X((i / 40) * to).toFixed(1)} ${Y((i / 40) * to).toFixed(1)}`).join('');
+  const sun = svg(`<svg class="sun" viewBox="0 0 320 82" aria-hidden="true"><path d="${path(1)}" class="sun-off"/><path d="${path(Math.max(0.01, avg))}" class="sun-glow"/><path d="${path(Math.max(0.01, avg))}" class="sun-on"/><circle cx="${X(avg)}" cy="${Y(avg)}" r="8" fill="#fff"/></svg>`);
+  const fort = last(14).map((x) => (days[x] ? (days[x].study + days[x].practice) / 60_000 : 0)), top = Math.max(60, ...fort), line = curve(fort.map((v, i) => [(i / 13) * 320, 66 - (v / top) * 56] as const));
+  const wave = svg(`<svg class="wave" viewBox="0 0 320 74" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="wv" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c6ff3d" stop-opacity=".42"/><stop offset="1" stop-color="#c6ff3d" stop-opacity="0"/></linearGradient></defs><path d="${line}L320 74L0 74Z" fill="url(#wv)"/><path d="${line}" class="wave-line"/></svg>`);
+  return [h('div', { class: 'tiles' },
+    h('section', { class: 'tile tile-long' }, h('h3', null, 'Longest streak'), fig(String(best)), h('p', null, best > now ? `${plural(best - now, 'day')} to match it` : best ? 'You’re on it right now' : 'Starts with one full day'), marks(best ? now / best : 0)),
+    h('section', { class: 'tile tile-won' }, h('h3', null, 'Successful days'), fig(String(won)), h('div', { class: 'dots', 'aria-hidden': 'true' }, last(28).map((x) => h('i', { class: days[x]?.done ? 'on' : '' }))), h('p', null, 'last 4 weeks')),
+    h('section', { class: 'tile tile-avg wide' }, h('h3', null, 'Average completion'), fig(percent(avg)), sun),
+    h('section', { class: 'tile tile-sum wide' }, h('h3', null, 'Total focus minutes'), fig(minutes.toLocaleString('en-IN')), h('p', null, 'last 2 weeks'), wave))];
 }
 function heatCard(days: F.Focus['days'], now: DayKey): HTMLElement {
   const body = h('div'), detail = h('p', { class: 'cal-detail', 'aria-live': 'polite' });
@@ -201,20 +261,20 @@ function heatCard(days: F.Focus['days'], now: DayKey): HTMLElement {
     return [h('div', { class: 'heat-names', 'aria-hidden': 'true' }, names), h('div', { class: 'heat-year' }, cols)];
   }
   const draw = (): void => { body.replaceChildren(...(kept.heat ? halfYear() : month())); detail.textContent = about(now); };
-  const pick = segment('Heat map', ['Month', '6 months'], kept.heat, (i) => { kept.heat = i; draw(); });
+  const pick = words(['Month', '6 months'], kept.heat, (i) => { kept.heat = i; draw(); });
   draw();
-  return h('section', { class: 'panel  card' }, h('div', { class: 'panel-head' }, h('h2', null, 'Heat map'), pick.el), body, detail,
+  return h('section', { class: 'tile tile-heat' }, h('div', { class: 'tile-head' }, h('h2', null, 'Heat map'), pick), body, detail,
     h('div', { class: 'heat-key', 'aria-hidden': 'true' }, h('span', null, h('i', { class: 'heat heat-1' }), 'Under half'), h('span', null, h('i', { class: 'heat heat-2' }), 'Over half'), h('span', null, h('i', { class: 'heat heat-3' }, h('i')), 'Completed')));
 }
+/** One column a day, one mark for every half hour: study below, practice on top. */
 function graphCard(days: F.Focus['days'], now: DayKey): HTMLElement {
-  const keys = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6));
-  const data = (i: number): ChartData => {
-    const of = (k: DayKey): number => { const d = days[k]; return d ? (i === 1 ? d.study : i === 2 ? d.practice : d.study + d.practice) / 60_000 : 0; }, values = keys.map(of), top = Math.max(2, Math.ceil(Math.max(...values) / 120) * 2) * 60;
-    return { kind: 'bars', name: 'Focus time a day', points: keys.map((k, j) => ({ tick: narrow.format(toDate(k)), label: k === now ? 'Today' : longDay(k), value: values[j] || null })), text: (v) => F.mins(v), mark: (v) => `${v / 60}h`, range: [0, top], empty: 'No focus', side: [F.mins(values.reduce((a, b) => a + b, 0)), 'in 7 days'] };
-  };
-  const chart = new Chart(data(kept.graph)), paint = (): void => { chart.el.dataset.kindof = ['all', 'study', 'practice'][kept.graph]; };
-  const pick = segment('Show', ['Both', 'Study', 'Practice'], kept.graph, (i) => { kept.graph = i; paint(); chart.show(data(i)); });
-  pick.el.classList.add('wide');
-  paint();
-  return h('section', { class: 'panel  card graph-card' }, h('h2', null, 'Last 7 days'), pick.el, chart.el);
+  const keys = Array.from({ length: 7 }, (_, i) => addDays(now, i - 6)), of = (k: DayKey): F.FocusDay => days[k] ?? F.focusDay(store.data.focus, k), most = Math.max(8, ...keys.map((k) => Math.ceil((of(k).study + of(k).practice) / 1_800_000))), rows = Math.min(24, most);
+  const say = h('div', { class: 'graph-say', 'aria-live': 'polite' }), cols = keys.map((k) => {
+    const d = of(k), study = Math.round(d.study / 1_800_000), practice = Math.round(d.practice / 1_800_000);
+    return h('button', { class: 'dash-col', 'aria-label': `${longDay(k)}: ${F.hm(d.study)} study, ${F.hm(d.practice)} practice`, on: { click: () => read(k) } }, h('span', null, Array.from({ length: rows }, (_, i) => { const n = rows - i; return h('i', { class: n <= study ? 'a' : n <= study + practice ? 'b' : '' }); })), h('small', { 'aria-hidden': 'true' }, narrow.format(toDate(k))));
+  });
+  const part = (kind: F.Kind, ms: number): HTMLElement => h('span', { 'data-kind': kind }, h('i'), KIND_NAME[kind], ' ', h('b', { class: 'num' }, F.hm(ms)));
+  function read(k: DayKey): void { cols.forEach((c, i) => c.classList.toggle('on', keys[i] === k)); say.replaceChildren(h('b', null, k === now ? 'Today' : longDay(k)), part('study', of(k).study), part('practice', of(k).practice)); }
+  read(now);
+  return h('section', { class: 'tile tile-graph' }, h('div', { class: 'tile-head' }, h('h2', null, 'Last 7 days'), h('small', null, 'one mark is 30 min')), say, h('div', { class: 'dashes', style: { '--rows': rows } }, cols));
 }

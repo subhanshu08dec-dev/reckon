@@ -9,12 +9,13 @@ import { h, percent } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { pressable } from '../ui/press.ts';
 import { openSheet, toast } from '../ui/sheet.ts';
-import type { View } from './focus.ts';
+import { marks, type View } from './focus.ts';
 
-const COLORS = ['#f57c00', '#0a84ff', '#fa3563', '#00a892', '#6155f5', '#8a6d3b'];
+const RIMS = ['#ff5ce1', '#ffb01f', '#4fd8ff', '#c6ff3d', '#a88bff', '#ff7a6b'];
 const APP = 'https://github.com/subhanshu08dec-dev/reckon/releases/latest';
 const pretty = (code: string): string => `${code.slice(0, 4)}-${code.slice(4)}`;
-const face = (p: Person, live = false): HTMLElement => h('span', { class: `face${live ? ' is-live' : ''}`, style: { '--c': COLORS[[...p.id].reduce((t, c) => t + c.charCodeAt(0), 0) % COLORS.length] }, 'aria-hidden': 'true' }, [...p.name][0].toUpperCase());
+/** Everyone is the same character with their own colour. He burns while they focus, and naps while they don’t. */
+const face = (p: Person, live: Kind | null = null, awake = true): HTMLElement => h('span', { class: `face${live ? ' is-live' : ''}`, 'data-kind': live ?? 'none', style: { '--c': RIMS[[...p.id].reduce((t, c) => t + c.charCodeAt(0), 0) % RIMS.length] }, 'aria-hidden': 'true' }, live && h('i', { class: 'mini-fire' }), new Bead(live ? 'happy' : awake ? 'calm' : 'asleep').el);
 
 /** Runs one thing at a time and says what went wrong in plain words. */
 async function act(button: HTMLButtonElement | null, work: () => Promise<void>, done?: string): Promise<boolean> {
@@ -46,9 +47,9 @@ export function friendsView(): View {
   }
   function welcome(): HTMLElement {
     const name = h('input', { type: 'text', maxlength: 24, placeholder: 'Your name', 'aria-label': 'Your name', autocomplete: 'off', autocapitalize: 'words' });
-    const go = pressable(h('button', { class: 'cta', type: 'submit' }, 'Get my friend code'), { grow: 1.02 }) as HTMLButtonElement;
-    return h('form', { class: 'panel  card friends-start', on: { submit: (e) => { e.preventDefault(); if (!name.value.trim()) { toast('Enter your name first.'); name.focus(); return; } name.blur(); void act(go, () => friends.join(name.value.trim())); } } },
-      h('div', { class: 'pair-beads', 'aria-hidden': 'true' }, new Bead('happy', 'sub').el, new Bead('calm', 'add').el), h('h2', null, 'Focus with friends'),
+    const go = pressable(h('button', { class: 'ignite', type: 'submit' }, 'Get my friend code'), { grow: 1.02 }) as HTMLButtonElement;
+    return h('form', { class: 'friends-start', on: { submit: (e) => { e.preventDefault(); if (!name.value.trim()) { toast('Enter your name first.'); name.focus(); return; } name.blur(); void act(go, () => friends.join(name.value.trim())); } } },
+      h('div', { class: 'pair-beads', 'aria-hidden': 'true' }, face({ id: 'e', name: '' }, 'study'), face({ id: 'f', name: '' }, 'practice')), h('h2', null, 'Focus with friends'),
       h('p', null, 'See when a friend is focusing and how far they are today. They see the same about you.'), h('div', { class: 'field' }, name), go,
       h('p', { class: 'control-note' }, 'Shared with friends you accept: your name, today’s focus time and goal, your focus streak, and whether your timer is running. You can leave at any time.'));
   }
@@ -61,29 +62,29 @@ export function friendsView(): View {
     const sum = (x: Line): number => x.study + x.practice + (x.live ? Date.now() - x.since : 0);
     lines.sort((a, b) => sum(b) - sum(a));
     return [
-      h('section', { class: 'code-card' }, h('div', null, h('span', null, 'Your friend code'), h('b', { class: 'num' }, pretty(c.code))),
-        h('div', { class: 'code-acts' }, pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Copy code', on: { click: () => void copy(pretty(c.code)) } }, icon('copy')), { grow: 1.12 }), pressable(h('button', { class: 'round-btn on-color', 'aria-label': 'Send code', on: { click: () => void send(c.code) } }, icon('send')), { grow: 1.12 }))),
-      h('form', { class: 'add-friend  card', on: { submit: (e) => { e.preventDefault(); if (code.value.replace(/[^a-z0-9]/gi, '').length !== 8) { toast('A friend code has 8 letters and numbers.'); return; } code.blur(); const before = c.friends.length; void act(go, () => friends.add(code.value)).then((ok) => { if (!ok) return; el.querySelector<HTMLInputElement>('input')!.value = ''; toast((friends.circle?.friends.length ?? 0) > before ? 'You’re friends now' : 'Request sent. Your friend has to accept it.'); }); } } }, code, go),
+      h('section', { class: 'code-card' }, h('div', null, h('span', null, 'Your friend code'), h('b', null, pretty(c.code))),
+        h('div', { class: 'code-acts' }, pressable(h('button', { class: 'bare', 'aria-label': 'Copy code', on: { click: () => void copy(pretty(c.code)) } }, icon('copy')), { grow: 1.12 }), pressable(h('button', { class: 'bare', 'aria-label': 'Send code', on: { click: () => void send(c.code) } }, icon('send')), { grow: 1.12 }))),
+      h('form', { class: 'add-friend', on: { submit: (e) => { e.preventDefault(); if (code.value.replace(/[^a-z0-9]/gi, '').length !== 8) { toast('A friend code has 8 letters and numbers.'); return; } code.blur(); const before = c.friends.length; void act(go, () => friends.add(code.value)).then((ok) => { if (!ok) return; el.querySelector<HTMLInputElement>('input')!.value = ''; toast((friends.circle?.friends.length ?? 0) > before ? 'You’re friends now' : 'Request sent. Your friend has to accept it.'); }); } } }, code, go),
       error && h('p', { class: 'fine' }, error),
-      c.asks.length > 0 && h('section', null, h('h2', { class: 'focus-h' }, 'Friend requests'), h('div', { class: 'list  card' }, c.asks.map((p) => h('div', { class: 'row' }, face(p), h('span', { class: 'row-text' }, h('b', null, p.name)), choice('Accept', p, () => friends.accept(p.id), `${p.name} is your friend now`), pressable(h('button', { class: 'row-act', 'aria-label': `Decline ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id)) } }, icon('close'))))))),
-      h('h2', { class: 'focus-h' }, 'Today'), h('div', { class: 'list  card' }, lines.map((x) => friendRow(x, sum))),
+      c.asks.length > 0 && h('section', null, h('h2', { class: 'focus-h' }, 'Friend requests'), h('div', { class: 'log' }, c.asks.map((p) => h('div', { class: 'row' }, face(p), h('span', { class: 'row-text' }, h('b', null, p.name)), choice('Accept', p, () => friends.accept(p.id), `${p.name} is your friend now`), pressable(h('button', { class: 'row-act', 'aria-label': `Decline ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id)) } }, icon('close'))))))),
+      h('h2', { class: 'focus-h' }, 'Today'), h('div', { class: 'log' }, lines.map((x) => friendRow(x, sum))),
       !c.friends.length && h('p', { class: 'fine' }, 'Send your code to a friend, or enter theirs, to see each other here.'),
-      c.sent.length > 0 && h('section', null, h('h2', { class: 'focus-h' }, 'Waiting for an answer'), h('div', { class: 'list  card' }, c.sent.map((p) => h('div', { class: 'row' }, face(p), h('span', { class: 'row-text' }, h('b', null, p.name)), pressable(h('button', { class: 'row-act', 'aria-label': `Take back the request to ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id)) } }, icon('close'))))))),
+      c.sent.length > 0 && h('section', null, h('h2', { class: 'focus-h' }, 'Waiting for an answer'), h('div', { class: 'log' }, c.sent.map((p) => h('div', { class: 'row' }, face(p), h('span', { class: 'row-text' }, h('b', null, p.name)), pressable(h('button', { class: 'row-act', 'aria-label': `Take back the request to ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id)) } }, icon('close'))))))),
       h('button', { class: 'text-btn', on: { click: askLeave } }, 'Leave friends'),
     ].filter(Boolean) as HTMLElement[];
   }
   function choice(label: string, p: Person, work: () => Promise<void>, done: string): HTMLElement { return pressable(h('button', { class: 'add-go slim', 'aria-label': `${label} ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, work, done) } }, label), { grow: 1.05 }); }
   function friendRow(x: Line, sum: (x: Line) => number): HTMLElement {
-    const line = h('small', { class: `num${x.live ? ' is-live' : ''}` }), total = h('b', { class: 'num' }), bar = h('i');
+    const line = h('small', { class: `num${x.live ? ' is-live' : ''}` }), total = h('b', { class: 'num' }), bar = marks(0);
     const draw = (): void => {
       const t = sum(x), text = x.live ? `${x.live === 'study' ? 'Studying' : 'Practising'} now` : x.streak ? `${x.streak}-day streak` : t ? 'Taking a break' : 'Not started yet';
       if (line.textContent !== text) line.textContent = text;
       const time = x.live ? running(t) : hm(t);
       if (total.textContent !== time) total.textContent = time;
-      bar.style.width = percent(Math.min(1, t / (x.goal * 60_000 || 1)));
+      bar.style.setProperty('--p', percent(Math.min(1, t / (x.goal * 60_000 || 1))));
     };
     draw(); paint.push(draw);
-    const inner = [face(x.who, !!x.live), h('span', { class: 'row-text' }, h('b', null, x.me ? `${x.who.name} (you)` : x.who.name), line, h('span', { class: 'meter' }, bar)), h('span', { class: 'friend-time' }, total, h('small', { class: 'num' }, `of ${hm(x.goal * 60_000)}`))];
+    const inner = [face(x.who, x.live, sum(x) > 0), h('span', { class: 'row-text' }, h('b', null, x.me ? `${x.who.name} (you)` : x.who.name), line, bar), h('span', { class: 'friend-time' }, total, h('small', { class: 'num' }, `of ${hm(x.goal * 60_000)}`))];
     return x.me ? h('div', { class: 'row friend' }, inner) : h('button', { class: 'row friend', on: { click: () => askRemove(x.who) } }, inner);
   }
 }
