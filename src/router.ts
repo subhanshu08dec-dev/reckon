@@ -4,7 +4,7 @@ import { isScene, type SceneId } from './core/scenes.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
 
 export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'pdf'; id?: string } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
   /** Runs once the screen is on the page. */ enter?: () => void;
@@ -39,13 +39,14 @@ function stepped(): void {
   if (tab) openTab(tab);
 }
 
-const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
+const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'pdf' && r.id ? `#/pdf/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
 function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
   if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
   if (name === 'revise' || name === 'focus') return { name };
+  if (name === 'pdf') return { name, id: op || undefined };
   if (name === 'relax') return { name, scene: isScene(op) ? op : undefined };
   return { name: TABS.includes(name as Tab) ? (name as Tab) : 'home' };
 }
@@ -128,11 +129,12 @@ export function openTab(name: Tab): void {
   show('tab');
 }
 
-export function start(makeScreen: typeof build, changed: typeof onChange): void {
+/** `resume` are the screens to walk through again after the app was closed in the middle of something. A link that was opened comes first. */
+export function start(makeScreen: typeof build, changed: typeof onChange, resume: Route[] = []): void {
   build = makeScreen; onChange = changed;
   const linked = fromHash();
   save('replaceState');
-  if (linked.name !== 'home') { entry = { route: linked, depth: 1 }; save('pushState'); }
+  (linked.name !== 'home' ? [linked] : resume).forEach((route, i) => { entry = { route, depth: i + 1 }; save('pushState'); });
   screen = build(entry.route);
   host.replaceChildren(screen.el);
   root.dataset.screen = entry.route.name;

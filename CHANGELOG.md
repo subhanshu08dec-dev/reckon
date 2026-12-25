@@ -2,6 +2,15 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.11.0
+
+- New in Explore: a PDF editor. Put text, pictures, highlights and underlines on any PDF, then drag, pinch and turn them freely.
+- Swipe between pages, zoom in as far as you like, and add blank pages that match the size of your PDF.
+- Close the app at any moment. It opens again on the same PDF and the same page.
+- Rename your PDF and save it to your phone, or share it.
+- Compress whole PDFs, or keep them under a limit such as 200 KB or 1 MB.
+- Explore is tidier: Focus on top, Revise and the PDF editor side by side.
+
 ## 1.10.0
 
 - A new face: the ink-head with fire for hair is now the logo, the icon and the character everywhere.

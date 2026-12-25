@@ -19,7 +19,9 @@ android {
   buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard.pro'; signingConfig signingConfigs.release } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   dependenciesInfo { includeInApk false }
+  packaging { resources { excludes += ['META-INF/versions/**', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'org/bouncycastle/pqc/**', 'org/bouncycastle/x509/**'] } }
 }
+dependencies { implementation 'com.tom-roush:pdfbox-android:2.0.27.0' }
 def web = tasks.register('webAssets', Sync) {
   doFirst { if (!file('../../dist/index.html').exists()) throw new GradleException('Run "npm run build" first.') }
   from '../../dist'; into 'src/main/assets/www'; exclude 'sw.js', 'version.json'

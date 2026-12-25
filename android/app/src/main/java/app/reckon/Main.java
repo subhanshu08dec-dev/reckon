@@ -101,6 +101,7 @@ public class Main extends Activity {
     s.setAllowFileAccess(false);
     s.setAllowContentAccess(false);
     s.setTextZoom(100);
+    s.setMinimumFontSize(1); s.setMinimumLogicalFontSize(1); // small print on a PDF page stays small
     s.setSupportZoom(false);
     s.setBuiltInZoomControls(false);
     web.addJavascriptInterface(new Shell(), "Shell");
@@ -147,6 +148,7 @@ public class Main extends Activity {
   @Override protected void onActivityResult(int what, int result, Intent data) {
     super.onActivityResult(what, result, data);
     Uri u = result == RESULT_OK && data != null ? data.getData() : null;
+    if (what == Pdf.IMPORT || what == Pdf.IMAGE || what == Pdf.PLACE) { Pdf.result(this, what, u); return; }
     if (what == PICK && picker != null) { picker.onReceiveValue(u == null ? null : new Uri[] { u }); picker = null; }
     if (what == SAVE && pending != null) {
       String text = pending;
@@ -168,6 +170,7 @@ public class Main extends Activity {
     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
       Uri u = r.getUrl();
       if (!HOST.equals(u.getHost())) return null;
+      if (u.getPath() != null && u.getPath().startsWith("/pdf/")) return Pdf.serve(Main.this, u);
       String p = u.getPath() == null || "/".equals(u.getPath()) ? "/index.html" : u.getPath();
       try { return new WebResourceResponse(type(p), p.contains(".woff") || p.endsWith(".png") || p.endsWith(".webp") || p.endsWith(".mp3") ? null : "utf-8", getAssets().open("www" + p)); }
       catch (IOException e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", Collections.emptyMap(), null); }
@@ -202,6 +205,16 @@ public class Main extends Activity {
     @JavascriptInterface public void edge(float amount, boolean tinted) { runOnUiThread(() -> { if (bar != null) bar.edge(amount, tinted); }); }
     @JavascriptInterface public void awake(boolean on) { runOnUiThread(() -> { if (on) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
     @JavascriptInterface public void timer(double at) { Reminders.timer(Main.this, (long) at); }
+    /* The PDF editor, see Pdf.java */
+    @JavascriptInterface public void pdfImport() { runOnUiThread(() -> Pdf.pick(Main.this)); }
+    @JavascriptInterface public void pdfImage(String id) { runOnUiThread(() -> Pdf.pickImage(Main.this, id)); }
+    @JavascriptInterface public void pdfKeep(String id, String edit, String head) { Pdf.keep(Main.this, id, edit, head); }
+    @JavascriptInterface public void pdfDelete(String id) { Pdf.delete(Main.this, id); }
+    @JavascriptInterface public void pdfExport(String id, String job, boolean share) { Pdf.export(Main.this, id, job, share); }
+    @JavascriptInterface public void pdfView(String address) { runOnUiThread(() -> Pdf.view(Main.this, address)); }
+    @JavascriptInterface public void pdfSqueeze(String id, String job, int level, int limitKb) { Pdf.squeeze(Main.this, id, job, level, limitKb); }
+    @JavascriptInterface public void pdfKeepSmall(String id, String name, boolean share) { Pdf.keepSmall(Main.this, id, name, share); }
+    @JavascriptInterface public void pdfClose() { Pdf.close(); }
     @JavascriptInterface public void focus(String live) { Focus.set(Main.this, live); }
     @JavascriptInterface public String focusNow() { return Focus.read(Main.this); }
     @JavascriptInterface public boolean canFloat() { return Settings.canDrawOverlays(Main.this); }

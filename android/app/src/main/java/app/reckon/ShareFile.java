@@ -10,12 +10,12 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Lets the app picked in the share sheet read the one backup file handed to it, and nothing else. */
+/** Lets the app picked in the share sheet read the one file handed to it, and nothing else. */
 public class ShareFile extends ContentProvider {
   private File file(Uri u) { return new File(new File(getContext().getCacheDir(), "share"), new File(String.valueOf(u.getLastPathSegment())).getName()); }
   @Override public boolean onCreate() { return true; }
   @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException { return ParcelFileDescriptor.open(file(u), ParcelFileDescriptor.MODE_READ_ONLY); }
-  @Override public String getType(Uri u) { return "application/json"; }
+  @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".pdf") ? "application/pdf" : "application/json"; }
   @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
     MatrixCursor c = new MatrixCursor(new String[] { OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE });
     c.addRow(new Object[] { file(u).getName(), file(u).length() });

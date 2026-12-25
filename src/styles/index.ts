@@ -6,3 +6,4 @@ import './revise.css';
 import './celebrate.css';
 import './relax.css';
 import './focus.css';
+import './pdf.css';

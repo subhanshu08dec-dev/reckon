@@ -7,6 +7,8 @@ import { celebrateScreen } from './screens/celebrate.ts';
 import { exploreScreen } from './screens/explore.ts';
 import { relaxScreen } from './screens/relax.ts';
 import { focusScreen } from './screens/focus.ts';
+import { editorScreen } from './screens/editor.ts';
+import { pdfScreen } from './screens/pdf.ts';
 import { reviseScreen } from './screens/revise.ts';
 import { editScreen, topicScreen } from './screens/topic.ts';
 import { startRevision, takeSnoozes, today } from './services/revision.ts';
@@ -19,6 +21,7 @@ import { statsScreen } from './screens/stats.ts';
 import { streakScreen } from './screens/streak.ts';
 import { feedback } from './services/feedback.ts';
 import { startFocus } from './services/focus.ts';
+import { wasOpen } from './services/pdf.ts';
 import { startFriends } from './services/friends.ts';
 import { keepData, store } from './services/store.ts';
 import { onUpdateState, startUpdates } from './services/updates.ts';
@@ -38,6 +41,7 @@ function build(route: Route): Screen {
     case 'explore': return exploreScreen();
     case 'revise': return reviseScreen();
     case 'focus': return focusScreen();
+    case 'pdf': return route.id ? editorScreen(route.id) : pdfScreen();
     case 'relax': return relaxScreen(route.scene);
     case 'topic': return topicScreen(route.id);
     case 'edit': return editScreen(route.id);
@@ -59,10 +63,10 @@ const edgeTop = h('div', { class: 'edge edge-top', 'aria-hidden': 'true' }, [1, 
 /** Nothing is blurred at the top of a page. It comes in over the first bit of scrolling. */
 let shownEdge = -1;
 function showEdge(): void {
-  const at = Math.round(Math.min(1, document.querySelector('#screen')!.scrollTop / 28) * 20) / 20, scene = document.documentElement.dataset.screen ?? '', key = at + (scene === 'topic' ? 2 : 0);
+  const at = Math.round(Math.min(1, document.querySelector('#screen')!.scrollTop / 28) * 20) / 20, scene = document.documentElement.dataset.screen ?? '', bare = scene === 'topic' || scene === 'pdf', key = at + (bare ? 2 : 0);
   if (key === shownEdge) return;
   shownEdge = key;
-  if (shell) { shell.edge(at, scene !== 'topic'); return; }
+  if (shell) { shell.edge(at, !bare); return; }
   edgeTop.style.setProperty('--scrolled', String(at)); edgeTop.style.visibility = at ? '' : 'hidden';
 }
 document.querySelector('#screen')!.addEventListener('scroll', showEdge, { passive: true });
@@ -88,8 +92,8 @@ function onRoute(route: Route): void {
 }
 
 // ---- Theme ----
-/** Focus is always dark: its light comes from the fire. */
-const darkNow = (): boolean => store.data.settings.theme === 'dark' || document.documentElement.dataset.screen === 'focus';
+/** Focus is always dark: its light comes from the fire. So is the PDF desk: there, the paper is the bright thing. */
+const darkNow = (): boolean => store.data.settings.theme === 'dark' || ['focus', 'pdf'].includes(document.documentElement.dataset.screen ?? '');
 function paintTheme(): void {
   const root = document.documentElement, dark = darkNow();
   root.dataset.look = dark ? 'dark' : 'light';
@@ -126,7 +130,8 @@ startRevision();
 startFocus();
 // Follow the phone's dark mode once by default. The switch in Settings still decides after that.
 if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.settings, lookSet: true, autoTheme: true } });
-start(build, onRoute);
+const pdf = wasOpen();
+start(build, onRoute, pdf ? [{ name: 'explore' }, { name: 'pdf' }, { name: 'pdf', id: pdf }] : []);
 startFriends();
 // Coming back to the app: a new day may have begun, or a reminder was snoozed.
 let seenDay = today();

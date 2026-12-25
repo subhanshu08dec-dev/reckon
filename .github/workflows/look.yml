@@ -31,7 +31,7 @@ jobs:
           disable-animations: false
           profile: pixel_5
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
-          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node scripts/look/focus.mjs && node scripts/look/smooth.mjs && node scripts/look/update.mjs
+          script: mkdir -p shots && adb install -r android/app/build/outputs/apk/debug/app-debug.apk && node scripts/look/focus.mjs && node scripts/look/pdf.mjs && node scripts/look/smooth.mjs && node scripts/look/update.mjs
       - if: always()
         run: |
           git config user.name Claude && git config user.email noreply@anthropic.com
