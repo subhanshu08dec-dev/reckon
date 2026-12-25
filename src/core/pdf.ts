@@ -3,8 +3,15 @@ export interface Piece { id: number; /** Middle. */ x: number; y: number; w: num
 export type Align = 'left' | 'center' | 'right';
 export interface TextStyle { size: number; font: string; b: boolean; i: boolean; u: boolean; color: string; bg: string | null; align: Align }
 export interface TextPiece extends Piece, TextStyle { t: 'text'; text: string; /** As wide as its words need, until the width is pulled by hand. */ auto: boolean }
-export interface ImagePiece extends Piece { t: 'img'; src: string; /** Opacity. */ o: number }
+export interface ImagePiece extends Piece { t: 'img'; src: string; /** Opacity. */ o: number; /** How it was cut out of another picture, see screens/cutter.ts. */ from?: Recipe }
 export interface MarkPiece extends Piece { t: 'mark'; k: 'hl' | 'ul'; color: string; /** x, y, width, height from the top left of the piece. */ rects: Rect[] }
+interface Recipe { src: string; box: Rect; kind: 'ink' | 'logo' | 'photo'; keep: number; ink: string | null; inside: boolean; taps: [number, number][]; strokes: { back: boolean; size: number; at: [number, number][] }[] }
+/** Puts a cut-out in the place of the picture it was made from, so what is left does not move. `box` is the part that is left, 0 to 1. */
+export function swapCut(it: ImagePiece, src: string, recipe: Recipe): ImagePiece {
+  const [x, y, w, h] = it.from?.box ?? [0, 0, 1, 1], W = it.w / w, H = it.h / h, [nx, ny, nw, nh] = recipe.box, a = (it.r * Math.PI) / 180;
+  const dx = (nx + nw / 2 - x - w / 2) * W, dy = (ny + nh / 2 - y - h / 2) * H;
+  return { ...it, src, from: recipe, w: W * nw, h: H * nh, x: it.x + dx * Math.cos(a) - dy * Math.sin(a), y: it.y + dx * Math.sin(a) + dy * Math.cos(a) };
+}
 export type Item = TextPiece | ImagePiece | MarkPiece;
 export type Rect = [x: number, y: number, w: number, h: number];
 export interface Page { id: number; /** Page of the original file, -1 for a blank one. */ src: number; w: number; h: number; items: Item[] }

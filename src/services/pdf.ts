@@ -3,7 +3,7 @@ import { fresh, readDoc } from '../core/pdf.ts';
 
 /** The page's side of Pdf.java, which opens, draws and saves the files. */
 export interface Head { id: string; name: string; count: number; page: number; at: number }
-export type Told = 'busy' | 'idle' | 'error' | 'imported' | 'image' | 'list' | 'saved' | 'shared' | 'squeezing' | 'squeezed';
+export type Told = 'busy' | 'idle' | 'error' | 'imported' | 'image' | 'list' | 'saved' | 'shared' | 'squeezing' | 'squeezed' | 'subject';
 
 const shell = window.Shell;
 /** Only the Android app has a PDF engine. */
@@ -39,6 +39,17 @@ export const touched = (d: Doc): boolean => d.pages.some((p, i) => p.src !== i |
 /** `limit` in KB, or 0 to go by the level. */
 export const squeezePdf = (id: string, job: string, level: number, limit: number): void => shell?.pdfSqueeze?.(id, job, level, limit);
 export const saveSmall = (id: string, name: string, share: boolean): void => shell?.pdfKeepSmall?.(id, name, share);
+/** Stores a cut-out picture and returns its name, or '' if that failed. `keep` also puts it with those to use again. */
+export const saveCut = (id: string, base64: string, photo: boolean, keep: boolean): string => shell?.pdfCut?.(id, base64, photo, keep) ?? '';
+/** Signatures and logos that were cut out before: name, width, height. */
+export async function cuts(): Promise<[string, number, number][]> { const all = await get('cuts'); return Array.isArray(all) ? all as [string, number, number][] : []; }
+export const useCut = (id: string, name: string): boolean => shell?.pdfUseCut?.(id, name) ?? false;
+export const dropCut = (name: string): void => shell?.pdfDropCut?.(name);
+export const findSubject = (id: string, src: string): void => shell?.pdfSubject?.(id, src);
+export async function subjectMask(id: string): Promise<{ w: number; h: number; d: Uint8Array } | null> {
+  try { const b = new Uint8Array(await (await fetch(`/pdf/${id}/mask`)).arrayBuffer()), w = b[0] << 8 | b[1], h = b[2] << 8 | b[3], d = b.slice(4); return w && d.length === w * h && d.some((v) => v > 140) ? { w, h, d } : null; } catch { return null; }
+}
+export const savePicture = (id: string, name: string, title: string, share: boolean): void => shell?.pdfPicture?.(id, name, title, share);
 export const viewSaved = (address: string): void => shell?.pdfView?.(address);
 export const closeDoc = (): void => shell?.pdfClose?.();
 

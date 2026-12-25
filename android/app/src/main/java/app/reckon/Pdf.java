@@ -91,7 +91,7 @@ final class Pdf {
   static WebResourceResponse serve(Context c, Uri u) {
     List<String> p = u.getPathSegments();
     try {
-      if (p.size() == 2) return json(list(c));
+      if (p.size() == 2) return json(p.get(1).equals("cuts") ? cuts(c) : list(c));
       File d = dir(c, p.get(1));
       switch (p.get(2)) {
         case "edit": return json(text(new File(d, "edit.json")));
@@ -99,6 +99,7 @@ final class Pdf {
         case "size": return json("{\"size\":" + new File(d, "source.pdf").length() + "}");
         case "head": return json(text(new File(d, "head.json")));
         case "words": return json(words(c, p.get(1), Integer.parseInt(p.get(3))));
+        case "mask": return new WebResourceResponse("application/octet-stream", null, 200, "OK", Collections.singletonMap("Cache-Control", "no-store"), new FileInputStream(new File(d, "mask")));
         case "img": { File f = new File(d, new File(p.get(3)).getName()); return keep(f.getName().endsWith(".png") ? "image/png" : "image/jpeg", new FileInputStream(f)); }
         case "p": return keep("image/jpeg", picture(c, p.get(1), Integer.parseInt(p.get(3)), num(u, "s"), num(u, "x"), num(u, "y"), num(u, "w"), num(u, "h")));
         default: throw new IOException("path");
@@ -223,6 +224,7 @@ final class Pdf {
   private static void picture(Context c, Uri u) {
     String id = prefs(c).getString("for", "");
     File d = dir(c, id), raw = new File(d, "raw");
+    d.mkdirs(); // a picture on its own, without a PDF, has a folder too
     try {
       try (InputStream in = c.getContentResolver().openInputStream(u)) { if (in == null) throw new IOException("open"); Files.deleteIfExists(raw.toPath()); Files.copy(in, raw.toPath()); }
       BitmapFactory.Options o = new BitmapFactory.Options();
@@ -243,6 +245,83 @@ final class Pdf {
       tell("image", name, b.getWidth() + "x" + b.getHeight());
     } catch (IOException | RuntimeException | OutOfMemoryError e) { Log.w("Reckon", "image", e); tell("error", "This picture couldn\u2019t be added.", ""); }
   }
+  /* ---- Cut-outs: pictures whose background was taken away (src/core/cutout.ts) ---- */
+  /** Stores a finished cut-out and returns its name. Photos are marked, because they are packed differently. `keep` also puts it with the ones to use again. */
+  static String cut(Context c, String id, String base64, boolean photo, boolean keep) {
+    String name = (photo ? "cp" : "ca") + Long.toString(System.currentTimeMillis(), 36) + ".png";
+    try {
+      File d = dir(c, id), f = new File(d, name);
+      d.mkdirs();
+      Files.write(f.toPath(), android.util.Base64.decode(base64, android.util.Base64.DEFAULT));
+      if (keep) {
+        File all = dir(c, "cuts");
+        all.mkdirs();
+        Files.copy(f.toPath(), new File(all, name).toPath());
+        File[] had = all.listFiles();
+        if (had != null && had.length > 12) { java.util.Arrays.sort(had, (a, b) -> Long.compare(b.lastModified(), a.lastModified())); for (int i = 12; i < had.length; i++) had[i].delete(); }
+      }
+      return name;
+    } catch (IOException | RuntimeException | OutOfMemoryError e) { Log.w("Reckon", "cut", e); return ""; }
+  }
+  private static String cuts(Context c) {
+    JSONArray out = new JSONArray();
+    File[] all = dir(c, "cuts").listFiles();
+    if (all != null) { java.util.Arrays.sort(all, (a, b) -> Long.compare(b.lastModified(), a.lastModified())); for (File f : all) { BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true; BitmapFactory.decodeFile(f.getPath(), o); if (o.outWidth > 0) out.put(new JSONArray().put(f.getName()).put(o.outWidth).put(o.outHeight)); } }
+    return out.toString();
+  }
+  static boolean useCut(Context c, String id, String name) { try { String n = new File(name).getName(); File d = dir(c, id); d.mkdirs(); Files.copy(new File(dir(c, "cuts"), n).toPath(), new File(d, n).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); return true; } catch (IOException | RuntimeException e) { return false; } }
+  static void dropCut(Context c, String name) { new File(dir(c, "cuts"), new File(name).getName()).delete(); }
+  static void subject(Main m, String id, String src) {
+    File d = dir(m, id), mask = new File(d, "mask");
+    mask.delete();
+    Subject.find(m, new File(d, new File(src).getName()), mask, () -> tell("subject", "loading", ""), (problem) -> tell("subject", problem.isEmpty() ? "ready" : "failed", problem));
+  }
+  /** A cut-out as a picture of its own, in the phone's gallery or another app. */
+  static void picture(Main m, String id, String name, String title, boolean share) {
+    new Thread(() -> {
+      try {
+        File out = new File(m.getCacheDir(), "share"), made = new File(out, clean(title) + ".png");
+        out.mkdirs();
+        Files.copy(new File(dir(m, id), new File(name).getName()).toPath(), made.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        if (share) { m.runOnUiThread(() -> share(m, made)); tell("shared", "", ""); return; }
+        if (Build.VERSION.SDK_INT < 29) { ask(m, made); return; }
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, made.getName()); v.put(MediaStore.MediaColumns.MIME_TYPE, "image/png"); v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Reckon");
+        Uri u = m.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        if (u == null) throw new IOException("gallery");
+        try (OutputStream o = m.getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("gallery"); Files.copy(made.toPath(), o); }
+        tell("saved", u.toString(), "gallery");
+      } catch (IOException | RuntimeException e) { Log.w("Reckon", "picture", e); tell("error", "The picture couldn\u2019t be saved.", ""); }
+    }).start();
+  }
+  private static String typeOf(String name) { return name.endsWith(".png") ? "image/png" : "application/pdf"; }
+  private static void ask(Main m, File made) {
+    prefs(m).edit().putString("made", made.getPath()).apply();
+    m.runOnUiThread(() -> { try { m.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(typeOf(made.getName())).putExtra(Intent.EXTRA_TITLE, made.getName()), PLACE); } catch (ActivityNotFoundException e) { tell("error", "This phone has no file picker.", ""); } });
+  }
+  /**
+   * A cut-out photo for the PDF: colours as JPEG, the see-through part beside it. Under the see-through part the colours of the
+   * edge are carried on, because a hard change to black there would show as a dark rim.
+   */
+  private static PDImageXObject photo(PDDocument doc, Bitmap b) throws IOException {
+    int w = b.getWidth(), h = b.getHeight(), last = 0xffffffff;
+    int[] row = new int[w];
+    byte[] clear = new byte[w * h];
+    Bitmap solid = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+    for (int y = 0; y < h; y++) {
+      b.getPixels(row, 0, w, 0, y, w, 1);
+      for (int x = 0; x < w; x++) if (row[x] >>> 24 > 40) { last = row[x] | 0xff000000; break; }
+      for (int x = 0; x < w; x++) { int a = row[x] >>> 24; clear[y * w + x] = (byte) a; if (a > 8) row[x] |= 0xff000000; else row[x] = last; if (a > 40) last = row[x]; }
+      solid.setPixels(row, 0, w, 0, y, w, 1);
+    }
+    ByteArrayOutputStream jpg = new ByteArrayOutputStream();
+    solid.compress(Bitmap.CompressFormat.JPEG, 90, jpg);
+    solid.recycle();
+    PDImageXObject x = JPEGFactory.createFromByteArray(doc, jpg.toByteArray());
+    x.getCOSObject().setItem(com.tom_roush.pdfbox.cos.COSName.SMASK, new PDImageXObject(doc, new ByteArrayInputStream(Squeeze.deflate(clear, clear.length)), com.tom_roush.pdfbox.cos.COSName.FLATE_DECODE, w, h, 8, com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceGray.INSTANCE));
+    return x;
+  }
+
   private static void drop(File d) { File[] all = d.listFiles(); if (all != null) for (File f : all) f.delete(); d.delete(); }
   static void delete(Context c, String id) { new Thread(() -> { synchronized (DRAW) { if (drawn.equals(id)) closeRenderer(); } drop(dir(c, id)); prefs(c).edit().remove("saved-" + id).apply(); tell("list", "", ""); }).start(); }
   static void write(File f, String s) throws IOException { Reminders.write(f, s); }
@@ -376,7 +455,7 @@ final class Pdf {
             if (x == null) {
               File f = new File(d, src);
               if (src.endsWith(".jpg")) try (InputStream in = new FileInputStream(f)) { x = JPEGFactory.createFromStream(doc, in); }
-              else { Bitmap b = BitmapFactory.decodeFile(f.getPath()); if (b == null) break; x = LosslessFactory.createFromImage(doc, b); b.recycle(); }
+              else { Bitmap b = BitmapFactory.decodeFile(f.getPath()); if (b == null) break; x = src.startsWith("cp") ? photo(doc, b) : LosslessFactory.createFromImage(doc, b); b.recycle(); }
               pictures.put(src, x);
             }
             float clear = (float) it.optDouble("o", 1);
@@ -432,8 +511,7 @@ final class Pdf {
   /** Into the phone's Downloads. Saving the same document again replaces the file it made before. */
   private static void place(Main m, String id, File made, String name) throws IOException {
     if (Build.VERSION.SDK_INT < 29) {
-      prefs(m).edit().putString("made", made.getPath()).apply();
-      m.runOnUiThread(() -> { try { m.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/pdf").putExtra(Intent.EXTRA_TITLE, name), PLACE); } catch (ActivityNotFoundException e) { tell("error", "This phone has no file picker.", ""); } });
+      ask(m, made);
       return;
     }
     String was = prefs(m).getString("saved-" + id, "");
@@ -452,12 +530,12 @@ final class Pdf {
   }
   static void share(Main m, File f) {
     Uri u = Uri.parse("content://" + m.getPackageName() + ".share/" + Uri.encode(f.getName()));
-    Intent send = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    Intent send = new Intent(Intent.ACTION_SEND).setType(typeOf(f.getName())).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
     send.setClipData(ClipData.newRawUri(null, u));
     m.startActivity(Intent.createChooser(send, null));
   }
   static void view(Main m, String address) {
-    try { m.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(address), "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (RuntimeException e) { tell("error", "No app on this phone opens PDFs. The file is in Downloads.", ""); }
+    try { m.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(address), address.contains("/images/") ? "image/*" : "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); } catch (RuntimeException e) { tell("error", "No app on this phone opens this file. It is saved all the same.", ""); }
   }
   private Pdf() { }
 }

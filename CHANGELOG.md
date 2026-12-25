@@ -2,6 +2,16 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.12.0
+
+- Remove the background of any picture, right in the PDF editor. Tap a picture, then Cut out.
+- Signature mode takes ink off paper, even with shadows across it, and can redraw it in black or blue.
+- Logo mode clears flat colours and the holes in letters. Tap any other colour to remove it too.
+- Photo mode finds people, animals and things by itself.
+- Erase and Bring back brushes with a magnifier for the last details.
+- Signatures and logos are kept, so next time they are one tap away.
+- Also works without a PDF: save the cut-out to your gallery or share it.
+
 ## 1.11.0
 
 - New in Explore: a PDF editor. Put text, pictures, highlights and underlines on any PDF, then drag, pinch and turn them freely.

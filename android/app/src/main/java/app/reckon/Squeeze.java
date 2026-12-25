@@ -258,7 +258,7 @@ final class Squeeze {
     return b;
   }
   private static byte[] jpeg(Bitmap b, int quality) { ByteArrayOutputStream o = new ByteArrayOutputStream(b.getWidth() * b.getHeight() / 8 + 1024); b.compress(Bitmap.CompressFormat.JPEG, quality, o); return o.toByteArray(); }
-  private static byte[] deflate(byte[] all, int length) throws IOException {
+  static byte[] deflate(byte[] all, int length) throws IOException {
     ByteArrayOutputStream o = new ByteArrayOutputStream(length / 2 + 64);
     Deflater d = new Deflater(9);
     try (DeflaterOutputStream z = new DeflaterOutputStream(o, d, 16384)) { z.write(all, 0, length); }

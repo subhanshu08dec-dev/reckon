@@ -25,11 +25,16 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
 const target = ['chrome111', 'safari16.4', 'firefox121'];
+/** import code from 'worker:src/x.ts' gives the finished worker as text, so it needs no file of its own. */
+const workers = { name: 'worker', setup: (b) => {
+  b.onResolve({ filter: /^worker:/ }, (a) => ({ path: join(process.cwd(), a.path.slice(7)), namespace: 'worker' }));
+  b.onLoad({ filter: /.*/, namespace: 'worker' }, async (a) => { const r = await build({ entryPoints: [a.path], bundle: true, write: false, minify: !serve, format: 'iife', target, logLevel: 'warning' }); return { contents: r.outputFiles[0].text, loader: 'text', watchFiles: [a.path, join(process.cwd(), 'src/core/cutout.ts')] }; });
+} };
 const options = {
   entryPoints: { app: 'src/main.ts' }, bundle: true, outdir: out, target, format: 'iife', minify: !serve, sourcemap: serve && 'inline',
   external: single ? [] : ['fonts/*'], loader: { '.woff2': 'dataurl' }, logLevel: 'warning', legalComments: 'none',
   define: { __VERSION__: JSON.stringify(version), __BUILD__: JSON.stringify(buildId), __SINGLE__: String(single) },
-  plugins: single ? [{ name: 'fonts', setup: (b) => b.onResolve({ filter: /^fonts\// }, (a) => ({ path: join(process.cwd(), 'public', a.path) })) }] : [],
+  plugins: [workers, ...(single ? [{ name: 'fonts', setup: (b) => b.onResolve({ filter: /^fonts\// }, (a) => ({ path: join(process.cwd(), 'public', a.path) })) }] : [])],
 };
 const page = (head, app) => readFileSync('index.html', 'utf8').replace('<!--head-->', () => head).replace('<!--app-->', () => app);
 const links = (css) => `<link rel="manifest" href="manifest.webmanifest">

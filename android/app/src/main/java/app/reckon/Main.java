@@ -214,6 +214,11 @@ public class Main extends Activity {
     @JavascriptInterface public void pdfView(String address) { runOnUiThread(() -> Pdf.view(Main.this, address)); }
     @JavascriptInterface public void pdfSqueeze(String id, String job, int level, int limitKb) { Pdf.squeeze(Main.this, id, job, level, limitKb); }
     @JavascriptInterface public void pdfKeepSmall(String id, String name, boolean share) { Pdf.keepSmall(Main.this, id, name, share); }
+    @JavascriptInterface public String pdfCut(String id, String base64, boolean photo, boolean keep) { return Pdf.cut(Main.this, id, base64, photo, keep); }
+    @JavascriptInterface public boolean pdfUseCut(String id, String name) { return Pdf.useCut(Main.this, id, name); }
+    @JavascriptInterface public void pdfDropCut(String name) { Pdf.dropCut(Main.this, name); }
+    @JavascriptInterface public void pdfSubject(String id, String src) { runOnUiThread(() -> Pdf.subject(Main.this, id, src)); }
+    @JavascriptInterface public void pdfPicture(String id, String name, String title, boolean share) { Pdf.picture(Main.this, id, name, title, share); }
     @JavascriptInterface public void pdfClose() { Pdf.close(); }
     @JavascriptInterface public void focus(String live) { Focus.set(Main.this, live); }
     @JavascriptInterface public String focusNow() { return Focus.read(Main.this); }

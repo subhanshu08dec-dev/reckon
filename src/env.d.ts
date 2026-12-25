@@ -16,7 +16,7 @@ interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean
   /** Whether the bubble may lie over other apps. */ canFloat?(): boolean;
   copy?(text: string): void; send?(text: string): void;
   /** The PDF editor. See Pdf.java and services/pdf.ts. */ pdfImport?(): void; pdfImage?(id: string): void; pdfKeep?(id: string, edit: string, head: string): void; pdfDelete?(id: string): void;
-  pdfExport?(id: string, job: string, share: boolean): void; pdfView?(address: string): void; pdfClose?(): void; pdfSqueeze?(id: string, job: string, level: number, limitKb: number): void; pdfKeepSmall?(id: string, name: string, share: boolean): void;
+  pdfExport?(id: string, job: string, share: boolean): void; pdfView?(address: string): void; pdfClose?(): void; pdfCut?(id: string, base64: string, photo: boolean, keep: boolean): string; pdfUseCut?(id: string, name: string): boolean; pdfDropCut?(name: string): void; pdfSubject?(id: string, src: string): void; pdfPicture?(id: string, name: string, title: string, share: boolean): void; pdfSqueeze?(id: string, job: string, level: number, limitKb: number): void; pdfKeepSmall?(id: string, name: string, share: boolean): void;
   health(): string; fix(what: string): void; testReminder(): void;
   save(name: string, type: string, text: string): void; share(name: string, type: string, text: string): void;
   backups(): string; readBackup(name: string): string; safety(text: string): void };

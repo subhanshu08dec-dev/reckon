@@ -1,13 +1,14 @@
 import * as P from '../core/pdf.ts';
 import { back, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
-import { closeDoc, exportDoc, keepDoc, onPdf, openDoc, pageUrl, pickImage, setOpen, viewSaved, wordsOf } from '../services/pdf.ts';
+import { closeDoc, cuts, dropCut, exportDoc, imageUrl, useCut, keepDoc, onPdf, openDoc, pageUrl, pickImage, setOpen, viewSaved, wordsOf } from '../services/pdf.ts';
 import { Bead } from '../ui/bead.ts';
 import { h } from '../ui/dom.ts';
 import { icon } from '../ui/icons.ts';
 import { animate, clamp, EASE, frames } from '../ui/motion.ts';
 import { dress, exportJob, FONTS, fontCss, makeItem, place, sizeOf, widest } from '../ui/paper.ts';
 import { openSheet, toast, type Sheet } from '../ui/sheet.ts';
+import { openCutter } from './cutter.ts';
 import { squeezeSheet } from './squeeze.ts';
 
 /**
@@ -523,6 +524,23 @@ export function editorScreen(id: string): Screen {
     commit(); select(it.id);
     animate(n, [{ transform: `${t} scale(.8)`, opacity: 0 }, { transform: t, opacity: 1 }], { ease: EASE.pop, fill: 'none' });
   }
+  /** Takes the background out of the picture that is taken. A picture that was cut out before is opened with its original. */
+  function cutOut(): void {
+    const it = item(), at = page().id;
+    if (it?.t !== 'img') return;
+    openCutter(id, it.from?.src ?? it.src, (c) => { if (gone || page().id !== at) return; const now = item(it.id); if (now?.t !== 'img') return; put(P.swapCut(now, c.name, c.recipe)); commit(); }, it.from);
+  }
+  /** Signatures and logos that were cut out before come first. Without any, the phone's own picker opens at once. */
+  async function addPicture(): Promise<void> {
+    select(null);
+    const all = await cuts();
+    if (gone) return;
+    if (!all.length) { pickImage(id); return; }
+    openSheet('Add an image', (close) => {
+      const grid = h('div', { class: 'cuts-grid' }, all.map(([name, w, hh]) => { const cell = h('div', { class: 'cuts-item' }, h('button', { class: 'cuts-pic', 'aria-label': 'Use this cut-out again', on: { click: () => { feedback.tap(); close(); if (useCut(id, name)) newPicture(name, `${w}x${hh}`); } } }, h('img', { src: imageUrl('cuts', name), alt: '', draggable: 'false' })), h('button', { class: 'cuts-del', 'aria-label': 'Remove from this list', on: { click: () => { feedback.tap(); dropCut(name); cell.remove(); } } }, icon('close'))); return cell; }));
+      return [h('p', { class: 'sheet-text' }, 'Your cut-outs, ready to use again'), grid, h('button', { class: 'cta ed-cta', on: { click: () => { feedback.tap(); close(); pickImage(id); } } }, 'Choose from gallery')];
+    });
+  }
   function setTool(t: Tool): void { if (tool === t) return; tool = t; stage.classList.toggle('inks', !!t); if (t) { select(null, false); loadWords(); } showDock(); drawFrame(); }
   function blank(after = doc.page): void {
     if (editing) finishText();
@@ -610,7 +628,7 @@ export function editorScreen(id: string): Screen {
     fade.addEventListener('input', () => { const t = item(); if (t?.t !== 'img') return; t.o = Number(fade.value) / 100; view().els.get(t.id)!.style.opacity = String(t.o); paint(); });
     fade.addEventListener('change', () => commit());
     return [h('div', { class: 'ed-row' }, h('span', { class: 'ed-label' }, 'Opacity'), fade, doneB(() => select(null))),
-      h('div', { class: 'ed-row acts' }, act('Turn', 'turn90', () => { const t = item(); if (t) { put({ ...t, r: P.settle(Math.round((t.r + 90) / 90) * 90) }, 'move'); commit(); } }),
+      h('div', { class: 'ed-row acts' }, btn('Cut out', 'scissors', cutOut, 'ed-act lead', 'Cut out'), act('Turn', 'turn90', () => { const t = item(); if (t) { put({ ...t, r: P.settle(Math.round((t.r + 90) / 90) * 90) }, 'move'); commit(); } }),
         act('Fill page', 'fill', () => { const t = item(), p = page(); if (!t) return; const side = Math.round(t.r / 90) % 2 !== 0, w = side ? t.h : t.w, hh = side ? t.w : t.h; put({ ...P.scaled(t, Math.min(p.w / w, p.h / hh)), x: p.w / 2, y: p.h / 2, r: Math.round(t.r / 90) * 90 }); commit(); }),
         act('In front', 'front', () => order('front')), act('Behind', 'behind', () => order('behind')), act('Delete', 'trash', () => remove(sel!)))];
   }
@@ -623,7 +641,7 @@ export function editorScreen(id: string): Screen {
       h('p', { class: 'ed-hint' }, h('b', null, t === 'hl' ? 'Swipe over words to highlight them.' : 'Swipe over words to underline them.'), h('span', null, 'Tap a mark to remove it. Two fingers zoom.'))];
   }
   const toolB = (name: string, ic: Icon, run: () => void): HTMLElement => btn(name, ic, run, 'ed-tool', name);
-  const home = [rail, h('div', { class: 'ed-tools' }, toolB('Text', 'words', newText), toolB('Image', 'picture', () => { select(null); pickImage(id); }), toolB('Highlight', 'marker', () => setTool('hl')), toolB('Underline', 'under', () => setTool('ul')), toolB('Blank page', 'sheetAdd', () => blank()))];
+  const home = [rail, h('div', { class: 'ed-tools' }, toolB('Text', 'words', newText), toolB('Image', 'picture', () => void addPicture()), toolB('Highlight', 'marker', () => setTool('hl')), toolB('Underline', 'under', () => setTool('ul')), toolB('Blank page', 'sheetAdd', () => blank()))];
   let docked = '';
   function showDock(): void {
     const it = item(), key = tool ?? (it ? it.t + it.id : 'home');

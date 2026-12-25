@@ -61,7 +61,7 @@ The character is drawn by `scripts/art/hero.mjs`, which also writes all icons. T
 
 ## PDF editor
 
-Pages are drawn by Android's own PDF engine, so the editor needs the Android app. `Pdf.java` opens, draws and saves, `Squeeze.java` compresses, and both use [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). The editor is `src/screens/editor.ts`. PDFs never leave the phone: every one has its own folder in the app's private storage, and the original in it is not changed.
+Pages are drawn by Android's own PDF engine, so the editor needs the Android app. `Pdf.java` opens, draws and saves, `Squeeze.java` compresses, and both use [PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0). The editor is `src/screens/editor.ts`. Backgrounds are removed by `src/core/cutout.ts`, which runs in a worker. For photos, Google's ML Kit first finds the subject, also on the phone: a small model for people is part of the app, and Play services downloads a larger one once. PDFs and pictures never leave the phone: every one has its own folder in the app's private storage, and the original in it is not changed.
 
 ## Friends
 
