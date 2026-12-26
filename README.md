@@ -65,7 +65,9 @@ Pages are drawn by Android's own PDF engine, so the editor needs the Android app
 
 ## Friends
 
-The friends list of the Focus page uses a small Supabase database. Its tables cannot be read directly: the app can only call six functions, and each asks for a secret that stays on the phone. The key in `src/services/friends.ts` is Supabase's publishable key, which is made to be public. Shared with accepted friends: name, today's focus time and goal, focus streak, and whether the timer is running.
+The friends list of the Focus page uses a small Supabase database. Its tables cannot be read directly: the app can only call a few functions, and each asks for a secret that stays on the phone. The key in `src/services/friends.ts` is Supabase's publishable key, which is made to be public. Shared with accepted friends: name, today's focus time and goal, focus streak, and whether the timer is running.
+
+Friends can also write to each other. Messages are kept in the same database and can only be read with the secret of one of the two; they are encrypted on the way, but not end to end, so whoever runs the database could read them. Photos and PDFs (up to 25 MB) lie in a private bucket. The function `reckon-files` gives the two friends addresses that run out after a few hours, and files are deleted after 60 days, when a message is taken back, or when the friendship ends.
 
 ## Sounds
 

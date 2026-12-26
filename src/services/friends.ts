@@ -9,7 +9,7 @@ import { store } from './store.ts';
  * keeps its hash. The key below is a publishable one, made to be seen: it can only call the functions in
  * the migration "reckon_friends" of that project, and each of them asks for the secret.
  */
-const URL = 'https://wsrrwnwzhtyifgayjggo.supabase.co/rest/v1/rpc/', KEY = 'sb_publishable_dyXAA82xKy7sRIYfs5ELAw_62hUa1EQ';
+export const SERVER = 'https://wsrrwnwzhtyifgayjggo.supabase.co', KEY = 'sb_publishable_dyXAA82xKy7sRIYfs5ELAw_62hUa1EQ';
 const PLACE = 'reckon.friends';
 
 export interface Person { id: string; name: string }
@@ -27,11 +27,14 @@ function keep(next: Kept | null): void {
 
 const SAY: Record<string, string> = {
   code: 'No one has this code. Check it and try again.', self: 'That’s your own code. Ask your friend for theirs.', full: 'Your friends list is full.',
+  stranger: 'You’re no longer friends.', fast: 'That was a lot at once. Wait a minute.', missing: 'This message is no longer there.',
   name: 'Enter your name first.', busy: 'Too many people are joining right now. Try again later.',
 };
+export const secretOf = (): string => kept?.secret ?? '';
+export const rpc = <T>(what: string, body: Record<string, unknown>): Promise<T> => call<T>(what, body);
 async function call<T>(what: string, body: Record<string, unknown>): Promise<T> {
   let res: Response;
-  try { res = await fetch(URL + what, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12_000) }); }
+  try { res = await fetch(`${SERVER}/rest/v1/rpc/${what}`, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(12_000) }); }
   catch { throw new Error('You’re offline, or the friends server can’t be reached.'); }
   if (res.ok) return (res.status === 204 ? null : await res.json()) as T;
   const { message = '' } = (await res.json().catch(() => ({}))) as { message?: string };

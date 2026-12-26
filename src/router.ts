@@ -6,7 +6,7 @@ import { settleLenses } from './ui/lens.ts';
 import type { NavSpec } from './ui/nav.ts';
 
 export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
-export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'pdf'; id?: string } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'prefs'; page: string } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
+export type Route = { name: Tab } | { name: 'setup'; op: Op | 'mix' } | { name: 'revise' } | { name: 'focus' } | { name: 'pdf'; id?: string } | { name: 'relax'; scene?: SceneId } | { name: 'topic'; id: number } | { name: 'edit'; id?: number } | { name: 'prefs'; page: string } | { name: 'chat'; id: string } | { name: 'practice' } | { name: 'results' } | { name: 'celebrate' };
 export interface Screen {
   el: HTMLElement;
   /** The glass at the top. Screens without it have a top of their own. */ nav?: NavSpec;
@@ -42,13 +42,14 @@ function stepped(): void {
   if (tab) openTab(tab);
 }
 
-const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'prefs' ? `#/settings/${r.page}` : r.name === 'pdf' && r.id ? `#/pdf/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
+const hash = (r: Route): string => (r.name === 'home' ? '#/' : r.name === 'setup' ? `#/setup/${r.op}` : r.name === 'topic' ? `#/topic/${r.id}` : r.name === 'chat' ? `#/chat/${r.id}` : r.name === 'prefs' ? `#/settings/${r.page}` : r.name === 'pdf' && r.id ? `#/pdf/${r.id}` : r.name === 'relax' && r.scene ? `#/relax/${r.scene}` : `#/${r.name}`);
 /** Only screens that make sense on their own can be opened from a link. */
 function fromHash(): Route {
   const [, name, op] = location.hash.split('/');
   if (name === 'setup' && (isOp(op) || op === 'mix')) return { name, op };
   if (name === 'topic' && Number(op) > 0) return { name, id: Number(op) };
   if (name === 'revise' || name === 'focus') return { name };
+  if (name === 'chat' && op) return { name, id: op };
   if (name === 'settings' && op) return { name: 'prefs', page: op };
   if (name === 'pdf') return { name, id: op || undefined };
   if (name === 'relax') return { name, scene: isScene(op) ? op : undefined };

@@ -2,6 +2,14 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.16.0
+
+- Messages for friends. Open Focus, Friends, and tap the line under a friend’s name to write to them.
+- Send text, emoji, photos and PDFs. A PDF you get can go straight into the PDF editor.
+- Hold a message to react, reply, copy or take it back. Hold the send button for effects: Slam, Loud, Gentle and Invisible ink.
+- See when a friend is writing, and whether your message was delivered and read. Pull the chat to the left for the time of every message.
+- Written offline, a message is sent once you’re back online.
+
 ## 1.15.2
 
 - The Focus heat map shows how far you got: deep red, red, amber and light yellow, one step for every quarter of your goal. Green is only for a completed day.

@@ -3,6 +3,7 @@ import * as F from '../core/focus.ts';
 import { currentStreak, longestStreak } from '../core/progress.ts';
 import { push, type Screen } from '../router.ts';
 import { keepAwake } from '../services/ambience.ts';
+import { chats } from '../services/chat.ts';
 import { feedback } from '../services/feedback.ts';
 import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
@@ -62,12 +63,14 @@ export function focusScreen(): Screen {
   const show = (): void => { view.stop?.(); view = makers[kept.view](); hold.replaceChildren(...view.el); };
   const pick = words(['Timer', 'Progress', 'Friends'], kept.view, (i) => { kept.view = i; show(); animate(hold, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out', fill: 'none' }); }, 'focus-nav');
   show();
+  const dot = (): void => { pick.children[2].classList.toggle('has-dot', chats.unread > 0); }, undot = chats.subscribe(dot);
+  dot();
   const beat = window.setInterval(() => view.tick?.(), 250);
   if (store.data.settings.focusAwake) keepAwake(true);
   return {
     el: h('main', { class: 'focus' }, h('header', { class: 'focus-top' }, pick), hold),
     nav: { back: true, actions: [{ label: 'Focus settings', icon: 'settings', run: () => push({ name: 'prefs', page: 'focus' }) }] },
-    leave: () => { keepAwake(false); clearInterval(beat); view.stop?.(); },
+    leave: () => { undot(); keepAwake(false); clearInterval(beat); view.stop?.(); },
   };
 }
 
