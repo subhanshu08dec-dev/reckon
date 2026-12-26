@@ -7,7 +7,7 @@
  */
 :root { --quiet-ink: var(--accent); }
 [data-op]:is(main) { --quiet-ink: var(--op-mark); }
-:root:is([data-screen='pdf'], [data-screen='focus'], [data-screen='relax']) { --quiet-ink: #fff; }
+:root:is([data-screen='pdf'], [data-screen='focus'], [data-screen='relax'], [data-screen='chat']) { --quiet-ink: #fff; }
 .cta { min-height: 54px; border-radius: 27px; font-size: 17px; letter-spacing: -.018em; text-align: center; transition: opacity .2s; }
 .cta.slim { min-height: 48px; border-radius: 24px; font-size: 16px; }
 .cta.quiet { color: var(--quiet-ink); background: color-mix(in srgb, var(--quiet-ink) 13%, transparent); }

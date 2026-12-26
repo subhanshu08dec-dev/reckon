@@ -22,7 +22,7 @@
   .desk:not(.bare-desk) { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
 }
 @media (min-width: 600px) and (max-width: 899px) and (min-height: 480px) {
-  :root:is([data-screen='focus'], [data-screen='setup'], [data-screen='topic'], [data-screen='relax']) { --page: 100vw; }
+  :root:is([data-screen='focus'], [data-screen='setup'], [data-screen='topic'], [data-screen='relax'], [data-screen='chat']) { --page: 100vw; }
   .focus { max-width: 600px; }
   .setup:not(.edit) { max-width: none; } .setup:not(.edit) > .hero { min-height: 50vh; } .setup:not(.edit) > :not(.hero) { width: min(620px, 100%); margin-inline: auto; padding-inline: 28px; }
   .setup .q { font-size: min(200px, calc(78vw / (var(--len) * .64 + .88))); }
@@ -30,7 +30,7 @@
 @media (min-width: 900px) and (min-height: 480px) {
   :root { --page: min(1080px, 100vw - 40px); }
   :root:is([data-screen='revise'], [data-screen='edit']) { --page: 720px; }
-  :root:is([data-screen='focus'], [data-screen='setup'], [data-screen='topic'], [data-screen='relax']) { --page: 100vw; }
+  :root:is([data-screen='focus'], [data-screen='setup'], [data-screen='topic'], [data-screen='relax'], [data-screen='chat']) { --page: 100vw; }
   .nav { padding-inline: 22px; }
 
   .home { display: grid; grid-template: auto auto auto auto auto 1fr / 1fr 1.1fr; column-gap: 20px; align-content: start; }

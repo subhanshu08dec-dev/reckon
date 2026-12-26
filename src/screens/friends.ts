@@ -1,7 +1,11 @@
 import { dayKey } from '../core/dates.ts';
 import { focusDay, hm, KINDS, type Kind } from '../core/focus.ts';
 import { currentStreak } from '../core/progress.ts';
+import { feedback } from '../services/feedback.ts';
 import { focus } from '../services/focus.ts';
+import { chats, type Chat } from '../services/chat.ts';
+import { push } from '../router.ts';
+import { says } from './chat.ts';
 import { friends, type Friend, type Person } from '../services/friends.ts';
 import { store } from '../services/store.ts';
 import { Bead } from '../ui/bead.ts';
@@ -15,7 +19,7 @@ const RIMS = ['#ff5ce1', '#ffb01f', '#4fd8ff', '#c6ff3d', '#a88bff', '#ff7a6b'];
 const APP = 'https://github.com/subhanshu08dec-dev/reckon/releases/latest';
 const pretty = (code: string): string => `${code.slice(0, 4)}-${code.slice(4)}`;
 /** Everyone is the same character with their own colour. He burns while they focus, and naps while they don’t. */
-const face = (p: Person, live: Kind | null = null, awake = true): HTMLElement => h('span', { class: `face${live ? ' is-live' : ''}`, 'data-kind': live ?? 'none', style: { '--c': RIMS[[...p.id].reduce((t, c) => t + c.charCodeAt(0), 0) % RIMS.length] }, 'aria-hidden': 'true' }, live && h('i', { class: 'mini-fire' }), new Bead(live ? 'happy' : awake ? 'calm' : 'asleep').el);
+export const face = (p: Person, live: Kind | null = null, awake = true): HTMLElement => h('span', { class: `face${live ? ' is-live' : ''}`, 'data-kind': live ?? 'none', style: { '--c': RIMS[[...p.id].reduce((t, c) => t + c.charCodeAt(0), 0) % RIMS.length] }, 'aria-hidden': 'true' }, live && h('i', { class: 'mini-fire' }), new Bead(live ? 'happy' : awake ? 'calm' : 'asleep').el);
 
 /** Runs one thing at a time and says what went wrong in plain words. */
 async function act(button: HTMLButtonElement | null, work: () => Promise<void>, done?: string): Promise<boolean> {
@@ -30,8 +34,8 @@ interface Line { who: Person; me: boolean; live: Kind | null; since: number; stu
 export function friendsView(): View {
   const el = h('div'), paint: (() => void)[] = [];
   let error = '', seen = Date.now(), was: string | null = null;
-  const sync = (): void => { if (!friends.circle || document.hidden) return; seen = Date.now(); friends.sync().then(() => { if (error) { error = ''; draw(); } }, (e: Error) => { if (error !== e.message) { error = e.message; draw(); } }); };
-  const off = [friends.subscribe(draw), focus.subscribe(draw)];
+  const sync = (): void => { if (!friends.circle || document.hidden) return; seen = Date.now(); void chats.inbox().catch(() => undefined); friends.sync().then(() => { if (error) { error = ''; draw(); } }, (e: Error) => { if (error !== e.message) { error = e.message; draw(); } }); };
+  const off = [friends.subscribe(draw), focus.subscribe(draw), chats.subscribe((person) => { if (person === null) draw(); })];
   draw(); sync();
   return { el: [el], tick: () => { paint.forEach((p) => p()); if (Date.now() - seen > 20_000) sync(); }, stop: () => off.forEach((f) => f()) };
 
@@ -50,8 +54,8 @@ export function friendsView(): View {
     const go = pressable(h('button', { class: 'ignite', type: 'submit' }, 'Get my friend code'), { grow: 1.02 }) as HTMLButtonElement;
     return h('form', { class: 'friends-start', on: { submit: (e) => { e.preventDefault(); if (!name.value.trim()) { toast('Enter your name first.'); name.focus(); return; } name.blur(); void act(go, () => friends.join(name.value.trim())); } } },
       h('div', { class: 'pair-beads', 'aria-hidden': 'true' }, face({ id: 'e', name: '' }, 'study'), face({ id: 'f', name: '' }, 'practice')), h('h2', null, 'Focus with friends'),
-      h('p', null, 'See when a friend is focusing and how far they are today. They see the same about you.'), h('div', { class: 'field' }, name), go,
-      h('p', { class: 'control-note' }, 'Shared with friends you accept: your name, today’s focus time and goal, your focus streak, and whether your timer is running. You can leave at any time.'));
+      h('p', null, 'See when a friend is focusing and how far they are today. They see the same about you. You can also send each other messages, photos and PDFs.'), h('div', { class: 'field' }, name), go,
+      h('p', { class: 'control-note' }, 'Shared with friends you accept: your name, today’s focus time and goal, your focus streak, and whether your timer is running. Messages, photos and PDFs you send are kept on the server until you delete them or stop being friends. Files go after 60 days. You can leave at any time.'));
   }
   function inside(c: NonNullable<typeof friends.circle>): (HTMLElement | string)[] {
     const code = h('input', { type: 'text', maxlength: 12, placeholder: 'Friend’s code', 'aria-label': 'Friend’s code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
@@ -85,7 +89,11 @@ export function friendsView(): View {
     };
     draw(); paint.push(draw);
     const inner = [face(x.who, x.live, sum(x) > 0), h('span', { class: 'row-text' }, h('b', null, x.me ? `${x.who.name} (you)` : x.who.name), line, bar), h('span', { class: 'friend-time' }, total, h('small', { class: 'num' }, `of ${hm(x.goal * 60_000)}`))];
-    return x.me ? h('div', { class: 'row friend' }, inner) : h('button', { class: 'row friend', on: { click: () => askRemove(x.who) } }, inner);
+    if (x.me) return h('div', { class: 'row friend' }, inner);
+    // The whole line opens the chat, and the button says so.
+    const c: Chat | undefined = chats.chat(x.who.id), open = (): void => { feedback.tap(); push({ name: 'chat', id: x.who.id }); };
+    return h('div', { class: `friend-card${c?.unread ? ' has-new' : ''}` }, h('button', { class: 'row friend', on: { click: open } }, inner),
+      h('button', { class: 'friend-chat', 'aria-label': `Message ${x.who.name}${c?.unread ? `, ${c.unread} new` : ''}`, on: { click: open } }, icon('bubble'), h('span', null, c ? says(c.last, x.who.name) : `Message ${x.who.name}`), c?.unread ? h('b', { class: 'num' }, c.unread > 99 ? '99+' : c.unread) : icon('next')));
   }
 }
 const running = (ms: number): string => { const s = Math.floor(ms / 1000), two = (n: number): string => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; };
@@ -98,11 +106,11 @@ async function send(code: string): Promise<void> {
   if (window.Shell?.send) { window.Shell.send(text); return; }
   if (navigator.share) await navigator.share({ text }).catch(() => undefined); else await copy(text);
 }
-function askRemove(p: Person): void {
-  openSheet(p.name, (close) => [h('p', { class: 'sheet-text' }, 'If you remove this friend, you no longer see each other’s focus time.'),
-    pressable(h('button', { class: 'cta red', on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id), `${p.name} removed`).then((ok) => { if (ok) close(); }) } }, 'Remove friend')), pressable(h('button', { class: 'cta quiet', on: { click: close } }, 'Close'))]);
+export function askRemove(p: Person, gone?: () => void): void {
+  openSheet(p.name, (close) => [h('p', { class: 'sheet-text' }, 'If you remove this friend, you no longer see each other’s focus time, and your chat is deleted for both of you.'),
+    pressable(h('button', { class: 'cta red', on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.drop(p.id), `${p.name} removed`).then((ok) => { if (ok) { close(); gone?.(); } }) } }, 'Remove friend')), pressable(h('button', { class: 'cta quiet', on: { click: close } }, 'Close'))]);
 }
 function askLeave(): void {
-  openSheet('Leave friends?', (close) => [h('p', { class: 'sheet-text' }, 'Your name, code and shared times are deleted from the server, and you disappear from your friends’ lists. Your own focus history stays on this phone.'),
+  openSheet('Leave friends?', (close) => [h('p', { class: 'sheet-text' }, 'Your name, code, shared times and all your chats are deleted from the server, and you disappear from your friends’ lists. Your own focus history stays on this phone.'),
     pressable(h('button', { class: 'cta red', on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, () => friends.leave(), 'You left').then((ok) => { if (ok) close(); }) } }, 'Leave and delete')), pressable(h('button', { class: 'cta quiet', on: { click: close } }, 'Stay'))]);
 }

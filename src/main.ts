@@ -3,6 +3,8 @@ import { flow } from './app.ts';
 import { recordRound, summarise } from './core/progress.ts';
 import type { Answered } from './core/types.ts';
 import { openTab, refresh, start, TABS, type Route, type Screen, type Tab, push } from './router.ts';
+import { chatScreen, says } from './screens/chat.ts';
+import { startChats } from './services/chat.ts';
 import { celebrateScreen } from './screens/celebrate.ts';
 import { exploreScreen } from './screens/explore.ts';
 import { relaxScreen } from './screens/relax.ts';
@@ -50,6 +52,7 @@ function build(route: Route): Screen {
     case 'streak': return streakScreen();
     case 'stats': return statsScreen();
     case 'settings': return settingsScreen();
+    case 'chat': return chatScreen(route.id);
     case 'prefs': return prefsScreen(route.page);
   }
 }
@@ -97,7 +100,7 @@ function onRoute(route: Route, screen: Screen): void {
 
 // ---- Theme ----
 /** Focus is always dark: its light comes from the fire. So is the PDF desk: there, the paper is the bright thing. */
-const darkNow = (): boolean => store.data.settings.theme === 'dark' || ['focus', 'pdf'].includes(document.documentElement.dataset.screen ?? '');
+const darkNow = (): boolean => store.data.settings.theme === 'dark' || ['focus', 'pdf', 'chat'].includes(document.documentElement.dataset.screen ?? '');
 let told0 = '';
 function paintTheme(): void {
   const root = document.documentElement, dark = darkNow();
@@ -115,6 +118,7 @@ function followPhone(): void {
 }
 phoneDark.addEventListener('change', followPhone);
 window.__dark = followPhone;
+window.__say = (text) => toast(text);
 window.__file = (ok) => toast(ok ? 'File saved' : 'The file couldn’t be saved.');
 store.subscribe((now, before) => { if (now.settings.autoTheme && !before.settings.autoTheme) followPhone(); });
 store.subscribe((now, before) => { if (now.settings.theme !== before.settings.theme) paintTheme(); });
@@ -140,6 +144,7 @@ const pdf = wasOpen(), [safeTop, safeBottom] = window.Shell?.safe?.()?.split(','
 if (safeTop) { document.documentElement.style.setProperty('--safe-top', `${safeTop}px`); document.documentElement.style.setProperty('--safe-bottom', `${safeBottom}px`); }
 start(build, onRoute, pdf ? [{ name: 'explore' }, { name: 'pdf' }, { name: 'pdf', id: pdf }] : []);
 startFriends();
+startChats((c) => { feedback.got(); if (document.querySelector('.friend-chat')) return; toast(`${c.name}: ${says(c.last, c.name)}`, { label: 'Reply', run: () => push({ name: 'chat', id: c.person }) }, 5000); });
 // The phone keeps its opening picture in front until the first page is complete: letters loaded, everything measured, drawn once.
 const twoFrames = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); });
 void Promise.race([Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(twoFrames), new Promise((r) => setTimeout(r, 1500))]).then(() => { window.Shell?.ready?.(); setTimeout(() => feedback.warm(), 700); });

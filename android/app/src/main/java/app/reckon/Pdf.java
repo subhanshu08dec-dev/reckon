@@ -192,6 +192,8 @@ final class Pdf {
     tell("busy", what == IMPORT ? "Opening the PDF" : "Adding the picture", "");
     new Thread(() -> { if (what == IMPORT) bring(m, u); else picture(m, u); }).start();
   }
+  /** A PDF that came from a chat. */
+  static void bringFile(Context c, File f) { tell("busy", "Opening the PDF", ""); bring(c, Uri.fromFile(f)); }
   private static void bring(Context c, Uri u) {
     String id = Long.toString(System.currentTimeMillis(), 36);
     File d = dir(c, id), f = new File(d, "source.pdf");
@@ -217,6 +219,7 @@ final class Pdf {
     catch (IOException | JSONException | RuntimeException | OutOfMemoryError e) { Log.w("Reckon", "import", e); drop(d); tell("error", "This PDF couldn\u2019t be opened. It may be damaged.", ""); }
   }
   private static String name(Context c, Uri u) {
+    if ("file".equals(u.getScheme())) return new File(String.valueOf(u.getPath())).getName();
     try (Cursor q = c.getContentResolver().query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (q != null && q.moveToFirst() && q.getString(0) != null) return q.getString(0); } catch (RuntimeException e) { /* some apps give no name */ }
     return "Document";
   }

@@ -92,6 +92,7 @@ public class Main extends Activity {
   static String link(Intent in) {
     if (in == null || !OPEN.equals(in.getAction())) return "";
     if ("focus".equals(in.getStringExtra("page"))) return "#/focus";
+    if ("chat".equals(in.getStringExtra("page"))) return "#/chat/" + String.valueOf(in.getStringExtra("person")).replaceAll("[^0-9a-f-]", "");
     int id = in.getIntExtra("id", 0);
     return id > 0 ? "#/topic/" + id : "#/revise";
   }
@@ -116,7 +117,11 @@ public class Main extends Activity {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         if (picker != null) picker.onReceiveValue(null);
         picker = cb;
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK); return true; }
+        String want = p.getAcceptTypes().length > 0 && !p.getAcceptTypes()[0].isEmpty() ? p.getAcceptTypes()[0] : "*/*";
+        boolean many = p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE;
+        Intent pick = want.startsWith("image/") && Build.VERSION.SDK_INT >= 33 ? new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*") : new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(want.contains("/") ? want : "*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many);
+        if (many && want.startsWith("image/") && Build.VERSION.SDK_INT >= 33) pick.putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(10, android.provider.MediaStore.getPickImagesMaxLimit()));
+        try { startActivityForResult(pick, PICK); return true; }
         catch (ActivityNotFoundException e) { picker = null; return false; }
       }
     });
@@ -216,7 +221,7 @@ public class Main extends Activity {
     super.onActivityResult(what, result, data);
     Uri u = result == RESULT_OK && data != null ? data.getData() : null;
     if (what == Pdf.IMPORT || what == Pdf.IMAGE || what == Pdf.PLACE) { Pdf.result(this, what, u); return; }
-    if (what == PICK && picker != null) { picker.onReceiveValue(u == null ? null : new Uri[] { u }); picker = null; }
+    if (what == PICK && picker != null) { picker.onReceiveValue(all(result, data, u)); picker = null; }
     if (what == SAVE && pending != null) {
       String text = pending;
       pending = null;
@@ -225,6 +230,15 @@ public class Main extends Activity {
       try (OutputStream out = getContentResolver().openOutputStream(u, "wt")) { out.write(text.getBytes(StandardCharsets.UTF_8)); ok = true; } catch (IOException | RuntimeException e) { /* told below */ }
       web.evaluateJavascript("window.__file&&window.__file(" + ok + ")", null);
     }
+  }
+  /** Everything that was chosen: several come in a list, one comes by itself. */
+  private static Uri[] all(int result, Intent data, Uri one) {
+    if (result != RESULT_OK || data == null) return null;
+    ClipData many = data.getClipData();
+    if (many == null || many.getItemCount() == 0) return one == null ? null : new Uri[] { one };
+    Uri[] out = new Uri[many.getItemCount()];
+    for (int i = 0; i < out.length; i++) out[i] = many.getItemAt(i).getUri();
+    return out;
   }
   void settings(String action, boolean own) {
     Intent in = new Intent(action);
@@ -299,6 +313,9 @@ public class Main extends Activity {
     @JavascriptInterface public void focus(String live) { Focus.set(Main.this, live); }
     @JavascriptInterface public String focusNow() { return Focus.read(Main.this); }
     @JavascriptInterface public boolean canFloat() { return Settings.canDrawOverlays(Main.this); }
+    @JavascriptInterface public void chat(String secret, String server, String key) { Chats.set(Main.this, secret, server, key); }
+    @JavascriptInterface public void chatSeen(String person) { Chats.seen(Main.this, person); }
+    @JavascriptInterface public void chatFile(String url, String name, String type, String what) { Chats.file(Main.this, url, name, type, what); }
     @JavascriptInterface public void copy(String text) { runOnUiThread(() -> getSystemService(android.content.ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Reckon", text))); }
     @JavascriptInterface public void send(String text) { runOnUiThread(() -> startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))); }
     @JavascriptInterface public String repo() { return BuildConfig.REPO; }

@@ -66,6 +66,9 @@ export const feedback = {
   warm: (): void => { if (window.Shell) audio(false); },
   tap: (): void => { if (performance.now() - tapped < 80) return; tapped = performance.now(); tone(1100, 0, 0.03, 0.05, 'sine', 700); buzz(6); },
   tick: (): void => { tone(1500, 0, 0.018, 0.035); buzz(4); },
+  /** A message leaves, a message comes. */
+  sent: (): void => { tone(520, 0, 0.11, 0.09, 'sine', 940); buzz(8); },
+  got: (): void => { tone(880, 0, 0.09, 0.09); tone(1320, 0.07, 0.14, 0.07); buzz([10, 40, 10]); },
   /** The pitch climbs with every right answer in a row. */
   right: (run: number): void => {
     const f = note(SCALE[Math.min(run - 1, SCALE.length - 1)]);

@@ -1,0 +1,42 @@
+// Two real friends on the real server: this phone and a script. Messages both ways, a picture, a note while the app is closed. Both leave at the end.
+import { execSync, execFileSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8, timeout: 60000 }).trim(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync('shots', { recursive: true });
+const shot = (n) => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 })), src = readFileSync('src/services/friends.ts', 'utf8');
+const SERVER = src.match(/SERVER = '([^']+)'/)[1], KEY = src.match(/KEY = '([^']+)'/)[1], head = { apikey: KEY, 'content-type': 'application/json' };
+const rpc = async (what, body) => { const r = await fetch(`${SERVER}/rest/v1/rpc/${what}`, { method: 'POST', headers: head, body: JSON.stringify(body) }); const t = await r.text(); if (!r.ok) throw new Error(`${what} ${r.status} ${t}`); return t ? JSON.parse(t) : null; };
+const pal = await rpc('reckon_join', { name: 'Testpal' }), me = await rpc('reckon_join', { name: 'Testphone' });
+try {
+  await rpc('reckon_add', { secret: pal.secret, code: me.code }); const c1 = await rpc('reckon_sync', { secret: me.secret }); await rpc('reckon_accept', { secret: me.secret, person: c1.asks[0].id });
+  const circle = await rpc('reckon_sync', { secret: me.secret }), palId = circle.friends[0].id, myId = (await rpc('reckon_inbox', { secret: me.secret })).me;
+  const say = (m) => rpc('reckon_say', { secret: pal.secret, person: myId, message: { client: crypto.randomUUID(), ...m } });
+  await say({ body: 'Hey! Ready for today’s mock?' });
+  const pic = readFileSync('scripts/look/chat.jpg'), slot = await (await fetch(`${SERVER}/functions/v1/reckon-files`, { method: 'POST', headers: head, body: JSON.stringify({ secret: pal.secret, person: myId, type: 'image/jpeg', size: pic.length }) })).json();
+  console.log('LOG CHAT slot', slot.path ? 'ok' : JSON.stringify(slot));
+  const up = await fetch(slot.url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: pic }); console.log('LOG CHAT upload', up.status, up.ok ? '' : await up.text());
+  await say({ file: { path: slot.path, name: 'Notes.jpg', type: 'image/jpeg', size: pic.length, w: 900, h: 600 } });
+  const strange = await (await fetch(`${SERVER}/functions/v1/reckon-files`, { method: 'POST', headers: head, body: JSON.stringify({ secret: 'nobody', see: [slot.path] }) })).json(); console.log('LOG CHAT stranger gets', JSON.stringify(strange));
+  const open = await fetch(`${SERVER}/storage/v1/object/public/reckon-chat/${slot.path}`); console.log('LOG CHAT public address', open.status);
+  sh('adb logcat -c'); sh('adb shell pm grant app.reckon android.permission.POST_NOTIFICATIONS || true'); sh('adb shell am start -W -n app.reckon/.Main'); await wait(12000);
+  sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${sh('adb shell pidof app.reckon').split(' ')[0]}`);
+  const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((p) => p.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
+  let n = 0; const waiting = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d.result); };
+  const js = (expression) => new Promise((r) => { const id = ++n; waiting.set(id, (x) => r(x?.result?.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+  await js(`localStorage['reckon.friends']=${JSON.stringify(JSON.stringify({ secret: me.secret, circle, at: Date.now() }))};location.hash='#/focus';location.reload()`); await wait(9000);
+  await js(`document.querySelectorAll('.focus-nav button')[2].click()`); await wait(4000); shot('m-friends');
+  await js(`document.querySelector('.friend-chat').click()`); await wait(8000); shot('m-chat');
+  console.log('LOG CHAT bubbles', await js(`[...document.querySelectorAll('.chat .bub')].map(b=>b.className+':'+(b.textContent||(b.querySelector('img')?.naturalWidth))).join(' | ')`));
+  await rpc('reckon_typing', { secret: pal.secret, person: myId, typing: true });
+  let t0 = Date.now(); while (Date.now() - t0 < 8000 && !(await js(`!!document.querySelector('.typing')`))) await wait(100); console.log('LOG CHAT dots after', Date.now() - t0, 'ms', await js(`!!document.querySelector('.typing')`)); shot('m-typing');
+  t0 = Date.now(); await say({ body: 'Live test 🔥' }); while (Date.now() - t0 < 9000 && !(await js(`document.querySelector('.chat').textContent.includes('Live test')`))) await wait(80); console.log('LOG CHAT live message after', Date.now() - t0, 'ms');
+  const r = JSON.parse(await js(`JSON.stringify(document.querySelector('.chat-line textarea').getBoundingClientRect())`)), k = await js('devicePixelRatio'); sh(`adb shell input tap ${Math.round((r.x + 40) * k)} ${Math.round((r.y + 10) * k)}`); await wait(4000); sh('adb shell input text On%smy%sway'); await wait(2500); shot('m-keys');
+  await js(`document.querySelector('.chat-send').click()`); await wait(4000); shot('m-sent');
+  const got = await rpc('reckon_chat', { secret: pal.secret, person: myId, seen: true }); console.log('LOG CHAT friend sees', got.list.map((m) => m.body ?? 'file').join(' | ')); await wait(3000);
+  console.log('LOG CHAT status', await js(`[...document.querySelectorAll('.msg-state')].map(x=>x.textContent).join('|')`)); shot('m-read');
+  sh('adb shell input keyevent 4'); sh('adb shell input keyevent 3'); await wait(4000); await say({ body: 'Are you there?' }); await wait(1000);
+  console.log('LOG CHAT job', sh('adb shell cmd jobscheduler run -f app.reckon 71 || true')); await wait(9000);
+  console.log('LOG CHAT note', sh(`adb shell dumpsys notification --noredact | grep -E "android.title|android.text" | head -6 || true`).replace(/\s+/g, ' ')); sh('adb shell cmd statusbar expand-notifications'); await wait(2500); shot('m-note'); sh('adb shell cmd statusbar collapse');
+  console.log('LOG CHAT errors', sh("adb logcat -d | grep -E 'FATAL EXCEPTION|W Reckon|I Reckon  : chats|at app.reckon|CONSOLE' | grep -v vibrate | head -12 || true") || 'none'); ws.close();
+} catch (e) { console.log('LOG CHAT failed', e.message); } finally { await rpc('reckon_leave', { secret: pal.secret }); await rpc('reckon_leave', { secret: me.secret }); console.log('LOG CHAT both left'); }
+process.exit(0);
