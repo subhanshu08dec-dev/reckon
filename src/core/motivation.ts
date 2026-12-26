@@ -4,12 +4,13 @@ import { toDate } from './dates.ts';
 /**
  * Lines for the card on Home, five for each day, in the order of the days. The words in brackets tell the voice how to say it;
  * the screen leaves them out and shows what is shouted large. Line 1 is the recording 01.mp3, and so on.
+ * A rule of the owner, for every pack to come: each day has at least one line about the seat and those who are after it (see SEAT).
  * To renew them: write a new pack, give it a new name and first day, and put its recordings in the folder of that name.
  */
 export const PACK = { name: 'zayn-1', from: '2026-12-26' as DayKey };
 export const PER_DAY = 5;
 export const LINES: readonly string[] = [
-  '[angry] थक गया? अभी से? [evil laugh] तेरे जैसे हज़ारों थके हुए लोग घर बैठे हैं। [shouting] उठ! रोना बाद में, पहले पढ़!',
+  'सीट एक है। भूखे हज़ारों हैं। [dark laugh] और तू अभी scroll कर रहा है? [shouting] छीन ले अपनी सीट!',
   'Nobody is coming to save you. [evil laugh] Good. [shouting] Save yourself!',
   '[angry] कल से पढ़ूँगा? [evil laugh] तेरा कल तीन साल से नहीं आया। [shouting] किताब खोल! अभी! इसी वक़्त!',
   'To become the person you want... [angry] destroy the person you are. [evil laugh] Start today.',
@@ -23,7 +24,7 @@ export const LINES: readonly string[] = [
 
   '[slowly] दर्द होगा। हाथ काँपेंगे। दिमाग़ चीखेगा। [shouting] फिर भी रुकना मत! जीत यहीं से शुरू होती है!',
   'Carry on. [slowly] And don’t make me disappointed. [evil laugh]',
-  '[angry] किसी को फ़र्क़ नहीं पड़ता कि तू थका है। दुनिया result पूछेगी, बहाने नहीं।',
+  'तेरी सीट पर किसी और का नाम लिखा जा रहा है। [whispers] इसी वक़्त। [shouting] क़लम उठा, और मिटा दे वो नाम!',
   'You are not tired. You are UNCOMMITTED. [angry] Fix it.',
   'बहाने बहुत अच्छे बनाता है तू। [evil laugh] काश selection बहानों से होता। [shouting] बंद कर ये नाटक!',
 
@@ -31,9 +32,9 @@ export const LINES: readonly string[] = [
   'Win, or die trying. [angry] There is no third door.',
   'शेर शिकार से पहले motivation नहीं ढूँढता। [angry] भूख ढूँढता है। तेरी भूख कहाँ मर गई?',
   'Your excuses sound beautiful. [evil laugh] Shame they don’t clear exams.',
-  'तेरा दिमाग़ तुझसे कहेगा, बस कर। [evil laugh] उसे बता दे, यहाँ मालिक कौन है।',
+  'वो भी थका है। उसे भी नींद आती है। [growls] फ़र्क़ बस इतना है, वो रुका नहीं। [shouting] तू भी मत रुक!',
 
-  'एक और सवाल। एक और घंटा। एक और दिन। [shouting] यही फ़र्क़ है नाम में और गुमनाम में!',
+  'एक number से सीट जाती है। एक number! [scoffs] और वो एक number तू अभी गँवा रहा है। [shouting] एक सवाल और लगा!',
   'Pain today. Or regret for thirty years. [angry] Choose. Right now.',
   'हार मानना ख़ून में नहीं है, sir। [evil laugh] ख़ून में आग है। और आज सारे बहाने जलेंगे।',
   'You want respect? [slowly] Then stop living like someone you would never respect.',
@@ -45,7 +46,7 @@ export const LINES: readonly string[] = [
   'Discipline does not ask how you feel. [angry] It gives the order. [shouting] MOVE!',
   'आज का दिन वापस नहीं आएगा। [evil laugh] और तूने इसे reels को दे दिया। [angry] कितना सस्ता है तेरा वक़्त?',
 
-  'गिरा है? बढ़िया। अब पता है ज़मीन कैसी लगती है। [shouting] खड़ा हो! दोबारा मार!',
+  'लाखों form भरते हैं। [scoffs] लड़ते सिर्फ़ कुछ सौ हैं। [growls] तू भीड़ है, या ख़तरा?',
   'They laughed. [evil laugh] Let them. [slowly] Every legend needs an audience of fools.',
   'सपना अफ़सर बनने का, मेहनत दो घंटे की? [evil laugh] मज़ाक मत कर। [shouting] बैठ, और पढ़!',
   'Comfort is killing your dream slowly, and you are thanking it. [shouting] Get up!',
@@ -57,25 +58,25 @@ export const LINES: readonly string[] = [
   'Break the phone’s grip, or it will break your future. [angry] One of you is the boss.',
   'तू कमज़ोर नहीं है। [angry] तू आरामपसंद है। और ये उससे भी बुरा है। [shouting] कुर्सी पर बैठ!',
 
-  'जब मन न करे, तब पढ़। [slowly] असली जंग वहीं है। बाक़ी सब तो timepass है।',
+  'जब तू सोता है, कोई तेरे हिस्से का syllabus ख़त्म करता है। [low chuckle] और वही तेरी कुर्सी पर बैठेगा। [shouting] जाग जा!',
   'Fear is loud. [whispers] Be louder. [shouting] ATTACK the next question!',
   'लोग कहेंगे, तुझसे नहीं होगा। [evil laugh] कहने दे। [shouting] जवाब मुँह से नहीं, marks से देना!',
   'You fell seven times? [evil laugh] Then get up angry. The eighth one is yours.',
   'ये कुर्सी नहीं है, मैदान है। [angry] और मैदान छोड़कर भागने वालों का कोई नाम नहीं होता।',
 
-  'हर बार अधूरा छोड़ देता है। [angry] कब तक? [shouting] आज जो शुरू किया है, उसे ख़त्म करके उठना!',
+  'Cut-off को तेरे हालात से मतलब नहीं। [cold] एक number कम, और तू बाहर। [shouting] इतना पढ़, कि cut-off नीचे रह जाए!',
   'Average is a habit. [angry] And you have been feeding it. [shouting] Kill it with work!',
   'तेरे पास वक़्त नहीं है? [evil laugh] झूठ। तेरे पास हिम्मत नहीं है। [angry] ग़लत साबित कर मुझे।',
   'The clock does not hate you. [slowly] It simply does not care. [angry] Use it, or lose it.',
   'पिछला attempt गया। भूल जा। [slowly] पर उसका दर्द मत भूलना। [shouting] उसी को हथियार बना!',
 
-  'आराम? [evil laugh] आराम selection के बाद। [angry] अभी सिर्फ़ जंग है।',
+  'Exam hall में तेरे बग़ल वाला तेरा दोस्त नहीं है। [low chuckle] वो तेरी सीट लेने आया है। [shouting] तैयार होकर जा!',
   'Don’t tell me your dream. [angry] Show me your last seven days.',
   'ख़ुद से किया वादा तोड़ता है, और दुनिया से इज़्ज़त चाहता है? [angry] पहले अपनी नज़रों में उठ।',
   'Weak start? Fine. Weak finish? [angry] Unforgivable. [shouting] FINISH IT!',
   'चुपचाप मेहनत कर। [whispers] किसी को मत बता। [evil laugh] धमाका result वाले दिन होगा।',
 
-  'मुश्किल है? हाँ, है। [angry] आसान होता तो हर कोई कर लेता। तू हर कोई है क्या?',
+  'तेरा rival आज दस घंटे पढ़ा। [whispers] तूने कितने? [scoffs] चुप क्यों है? [shouting] जवाब दे... किताब से!',
   'Suffer now, in silence. [evil laugh] And let your result scream.',
   'पाँच मिनट और? [angry] इन्हीं पाँच मिनटों ने तेरे साल खा लिए। [shouting] Timer चालू कर! अभी!',
   'This is your war. [slowly] No one will fight it for you. [shouting] Pick up the pen, soldier!',
@@ -92,4 +93,8 @@ export function words(line: string): { text: string; shout: string } {
   const [a = '', b = ''] = line.split('[shouting]'), clean = (s: string): string => s.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
   return { text: clean(a), shout: clean(b) };
 }
-export const recording = (i: number): string => `${PACK.name}/${String(i + 1).padStart(2, '0')}.mp3`;
+/** For each day, the line about the seat, the rivals or the cut-off. */
+export const SEAT: readonly number[] = [1, 10, 13, 20, 21, 27, 31, 36, 41, 46, 51, 56];
+/** Lines that were rewritten after the pack came out have a recording under a number of their own, so an older app never says one thing and shows another. */
+const RENEWED: Readonly<Record<number, number>> = { 1: 61, 13: 62, 20: 63, 21: 64, 31: 65, 41: 66, 46: 67, 51: 68, 56: 69 };
+export const recording = (i: number): string => `${PACK.name}/${String(RENEWED[i + 1] ?? i + 1).padStart(2, '0')}.mp3`;
