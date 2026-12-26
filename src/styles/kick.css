@@ -1,15 +1,30 @@
 /* The day's hard words. Always dark, in both looks: it is meant to stand out. */
-.kick { --loud: 0; position: relative; isolation: isolate; overflow: hidden; margin-bottom: 14px; padding: 20px 18px 14px 20px; border-radius: 26px; color: #fff; background: #0a0506; }
-.kick-heat { position: absolute; z-index: -1; inset: -30% -20% -40%; pointer-events: none; background: radial-gradient(62% 60% at 82% 80%, #d4120a, rgb(120 6 4 / .6) 46%, transparent 74%); opacity: calc(.5 + var(--loud) * .5); transform: scale(calc(1 + var(--loud) * .28)); transform-origin: 88% 90%; }
+.kick { position: relative; isolation: isolate; overflow: hidden; margin-bottom: 14px; padding: 20px 18px 14px 20px; border-radius: 26px; color: #fff; background: #0a0506; }
+.kick-heat { position: absolute; z-index: -1; inset: -30% -20% -40%; pointer-events: none; background: radial-gradient(62% 60% at 82% 80%, #d4120a, rgb(120 6 4 / .6) 46%, transparent 74%); opacity: .55; will-change: transform, opacity; }
 .kick-face { position: absolute; inset: 0; border-radius: inherit; } .kick-face:active { background: rgb(255 255 255 / .05); }
-.kick-words { position: relative; pointer-events: none; overflow: clip; overflow-clip-margin: 20px; }
-.kick-words p { font-size: 19px; line-height: 1.42; font-weight: 500; letter-spacing: -.01em; color: rgb(255 255 255 / .88); text-wrap: pretty; }
-.kick-words strong { display: block; margin-top: 8px; font-size: 27px; line-height: 1.26; font-weight: 800; letter-spacing: -.02em; color: #ff5a3c; transform-origin: 0 60%; text-wrap: balance; }
-.kick-words p:only-child { font-size: 23px; line-height: 1.36; font-weight: 700; color: #fff; } .kick-words[lang='hi'] :is(p, strong) { letter-spacing: 0; }
+.kick-words { position: relative; pointer-events: none; min-height: 138px; display: grid; align-items: center; }
+.kick-text { transition: opacity .24s ease; } .is-sung > .kick-text { opacity: 0; transition-duration: .12s; }
+.kick-text p { font-size: 19px; line-height: 1.42; font-weight: 500; letter-spacing: -.01em; color: rgb(255 255 255 / .88); text-wrap: pretty; }
+.kick-text strong { display: block; margin-top: 8px; font-size: 27px; line-height: 1.26; font-weight: 800; letter-spacing: -.02em; color: #ff5a3c; transform-origin: 0 60%; text-wrap: balance; }
+.kick-text p:only-child { font-size: 23px; line-height: 1.36; font-weight: 700; color: #fff; } .kick-words[lang='hi'] .kick-text > * { letter-spacing: 0; }
 .kick-foot { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 14px; pointer-events: none; } .kick-foot small { flex: 1; font-size: 12px; color: rgb(255 255 255 / .62); }
 .kick-marks { display: flex; gap: 5px; } .kick-marks i { width: 6px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .28); transition: width .28s, background .28s; } .kick-marks i.on { width: 20px; background: #ff5a3c; }
-.kick-voice { pointer-events: auto; position: relative; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #e5230f; box-shadow: 0 0 0 calc(var(--loud) * 16px) rgb(255 60 30 / .22); } .kick-voice:active { filter: brightness(1.2); }
+.kick-voice { pointer-events: auto; position: relative; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #e5230f; } .kick-voice:active { filter: brightness(1.2); }
 .kick-voice > * { grid-area: 1 / 1; transition: opacity .16s; } .kick-voice .icon { width: 25px; height: 25px; }
-.kick-bars { display: flex; align-items: center; gap: 3px; height: 26px; opacity: 0; } .kick-bars i { width: 3.5px; height: 26px; border-radius: 2px; background: #fff; transform: scaleY(.16); }
-.kick[data-voice='speaking'] .kick-bars { opacity: 1; } .kick[data-voice='speaking'] .kick-voice .icon { opacity: 0; }
-.kick[data-voice='loading'] .kick-voice .icon { animation: kick-wait .7s ease-in-out infinite alternate; } @keyframes kick-wait { to { opacity: .3; } }
+
+.kick-voice .icon + .icon { opacity: 0; } .kick:is([data-voice='speaking'], [data-voice='held']) .kick-voice .icon { opacity: 0; } .kick[data-voice='speaking'] .kick-voice .icon:nth-of-type(2), .kick[data-voice='held'] .kick-voice .icon:nth-of-type(3) { opacity: 1; }
+.kick-ring { width: 100%; height: 100%; border-radius: 50%; background: rgb(255 60 30 / .28); z-index: -1; will-change: transform; } .kick-voice { isolation: isolate; } .kick-voice::before { content: ''; grid-area: 1 / 1; width: 100%; height: 100%; border-radius: 50%; background: #e5230f; z-index: -1; }
+
+/* The words while they are spoken. They run inside the card, which keeps its size. */
+.ly { --size: 27px; position: absolute; inset: -14px -18px -10px -20px; font-size: var(--size); overflow: hidden; contain: strict; -webkit-mask: linear-gradient(transparent, #000 18%, #000 80%, transparent); mask: linear-gradient(transparent, #000 18%, #000 80%, transparent); }
+.ly-line { --far: 0; position: absolute; left: 20px; right: 18px; top: 0; font: 700 var(--size)/1.2 'Inter Display', 'Inter', system-ui, sans-serif; letter-spacing: -.022em; color: #fff; will-change: transform; opacity: .52; filter: blur(calc(var(--far) * 1px)); transition: opacity .45s ease, filter .45s ease; }
+.ly[lang='hi'] .ly-line { font-weight: 800; line-height: 1.38; letter-spacing: 0; }
+.ly-line.is-on { opacity: 1; } .ly-line.is-past { opacity: .46; }
+.ly-word { position: relative; display: inline-block; white-space: nowrap; }
+/* Room around the letters, so that signs above and below the line are lit too and nothing is cut. */
+.ly-word > b { --x: 0px; display: inline-block; font-weight: inherit; margin: -.3em -.09em; padding: .3em .09em; color: transparent; background: linear-gradient(90deg, #fff calc(var(--x) - var(--size) * .86), rgb(255 255 255 / .36) calc(var(--x) + var(--size) * .09)); -webkit-background-clip: text; background-clip: text; transform-origin: 50% 78%; }
+.is-on .ly-word > b { will-change: transform; }
+.ly-glow { position: absolute; left: 0; top: 0; margin-left: .09em; font-style: normal; color: transparent; opacity: 0; text-shadow: 0 0 .42em rgb(255 235 220 / .95), 0 0 .16em rgb(255 235 220 / .5); pointer-events: none; will-change: opacity; }
+.ly-dots { display: inline-flex; align-items: center; gap: 9px; height: 1.3em; transform-origin: 22px 50%; opacity: 0; } .ly-dots i { width: 11px; height: 11px; border-radius: 50%; background: #fff; opacity: .28; }
+.ly-line.is-sound:not(.is-on) { opacity: 0; }
+@media (min-width: 700px) { .ly { --size: 30px; } }

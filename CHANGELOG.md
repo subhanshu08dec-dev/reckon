@@ -2,6 +2,11 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.18.0
+
+- While a motivation line is spoken, its words light up in time with the voice, right inside the card on Home. Held words swell and glow, and the lines glide up.
+- The red button now pauses and goes on.
+
 ## 1.17.0
 
 - Home has a new card with five hard lines a day, in Hindi and English. Tap it for the next one.
