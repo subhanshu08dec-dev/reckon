@@ -99,7 +99,7 @@ html[data-screen='focus'] .room { background: #08070b; } html[data-screen='focus
 
 .tile-heat { background: linear-gradient(180deg, #0f1812, #0b0f0c); }
 .heat { --h0: rgb(255 255 255 / .07); position: relative; border-radius: 10px; background: var(--h0); }
-.heat-1 { background: var(--heat-1); color: #fff; } .heat-2 { background: var(--heat-2); color: #fff; } .heat-3 { background: var(--heat-3); color: #241800; } .heat-4 { background: var(--heat-4); color: #241c00; } .heat-5 { background: #4be58a; color: #03200f; }
+.heat-1 { background: var(--heat-1); color: #fff; } .heat-2 { background: var(--heat-2); color: #2b0503; } .heat-3 { background: var(--heat-3); color: #241800; } .heat-4 { background: var(--heat-4); color: #241c00; } .heat-5 { background: #4be58a; color: #03200f; }
 .heat:disabled { opacity: .4; } .heat > i { position: absolute; border-radius: 50%; background: currentColor; }
 .heat-head { margin: 4px 0 8px; display: flex; justify-content: space-between; align-items: center; } .heat-head h3 { font-size: 16px; color: #fff; } .heat-head .round-btn { background: rgb(255 255 255 / .09); }
 .heat-month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; } .heat-month .cal-head { color: rgb(255 255 255 / .62); }
