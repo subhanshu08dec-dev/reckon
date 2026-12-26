@@ -2,6 +2,10 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.16.3
+
+- Heat map: under 25% is the bright red and 25 to 50% the dark red.
+
 ## 1.16.2
 
 - Heat map: under 25% is now the strongest red, and 25 to 50% is a lighter red.
