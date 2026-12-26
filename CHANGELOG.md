@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.17.0
+
+- Home has a new card with five hard lines a day, in Hindi and English. Tap it for the next one.
+- Tap the red button to hear the line spoken. The day’s voices stay on the phone, so they also play offline.
+- Heat map: under 25% is the dark red again and 25 to 50% the bright red.
+
 ## 1.16.3
 
 - Heat map: under 25% is the bright red and 25 to 50% the dark red.

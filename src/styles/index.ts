@@ -12,3 +12,4 @@ import './buttons.css';
 import './settings.css';
 import './tablet.css';
 import './chat.css';
+import './kick.css';

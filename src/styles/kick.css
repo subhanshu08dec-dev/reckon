@@ -1,0 +1,15 @@
+/* The day's hard words. Always dark, in both looks: it is meant to stand out. */
+.kick { --loud: 0; position: relative; isolation: isolate; overflow: hidden; margin-bottom: 14px; padding: 20px 18px 14px 20px; border-radius: 26px; color: #fff; background: #0a0506; }
+.kick-heat { position: absolute; z-index: -1; inset: -30% -20% -40%; pointer-events: none; background: radial-gradient(62% 60% at 82% 80%, #d4120a, rgb(120 6 4 / .6) 46%, transparent 74%); opacity: calc(.5 + var(--loud) * .5); transform: scale(calc(1 + var(--loud) * .28)); transform-origin: 88% 90%; }
+.kick-face { position: absolute; inset: 0; border-radius: inherit; } .kick-face:active { background: rgb(255 255 255 / .05); }
+.kick-words { position: relative; pointer-events: none; overflow: clip; overflow-clip-margin: 20px; }
+.kick-words p { font-size: 19px; line-height: 1.42; font-weight: 500; letter-spacing: -.01em; color: rgb(255 255 255 / .88); text-wrap: pretty; }
+.kick-words strong { display: block; margin-top: 8px; font-size: 27px; line-height: 1.26; font-weight: 800; letter-spacing: -.02em; color: #ff5a3c; transform-origin: 0 60%; text-wrap: balance; }
+.kick-words p:only-child { font-size: 23px; line-height: 1.36; font-weight: 700; color: #fff; } .kick-words[lang='hi'] :is(p, strong) { letter-spacing: 0; }
+.kick-foot { position: relative; display: flex; align-items: center; gap: 12px; margin-top: 14px; pointer-events: none; } .kick-foot small { flex: 1; font-size: 12px; color: rgb(255 255 255 / .62); }
+.kick-marks { display: flex; gap: 5px; } .kick-marks i { width: 6px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .28); transition: width .28s, background .28s; } .kick-marks i.on { width: 20px; background: #ff5a3c; }
+.kick-voice { pointer-events: auto; position: relative; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #e5230f; box-shadow: 0 0 0 calc(var(--loud) * 16px) rgb(255 60 30 / .22); } .kick-voice:active { filter: brightness(1.2); }
+.kick-voice > * { grid-area: 1 / 1; transition: opacity .16s; } .kick-voice .icon { width: 25px; height: 25px; }
+.kick-bars { display: flex; align-items: center; gap: 3px; height: 26px; opacity: 0; } .kick-bars i { width: 3.5px; height: 26px; border-radius: 2px; background: #fff; transform: scaleY(.16); }
+.kick[data-voice='speaking'] .kick-bars { opacity: 1; } .kick[data-voice='speaking'] .kick-voice .icon { opacity: 0; }
+.kick[data-voice='loading'] .kick-voice .icon { animation: kick-wait .7s ease-in-out infinite alternate; } @keyframes kick-wait { to { opacity: .3; } }

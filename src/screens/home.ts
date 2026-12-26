@@ -8,6 +8,7 @@ import { openTab, push, type Screen } from '../router.ts';
 import { feedback } from '../services/feedback.ts';
 import { focus } from '../services/focus.ts';
 import { store } from '../services/store.ts';
+import { kickCard } from '../ui/kick.ts';
 import { Bead, type Mood } from '../ui/bead.ts';
 import { h, plural } from '../ui/dom.ts';
 import { icon, sign } from '../ui/icons.ts';
@@ -46,15 +47,16 @@ export function homeScreen(): Screen {
   const tellFocus = (): void => { const l = focus.live; state.textContent = l ? `${l.kind === 'study' ? 'Study' : 'Practice'} ${l.since ? 'running' : 'paused'}, ${hm(liveMs(l, Date.now()))}` : f ? `${hm(f.study + f.practice)} today` : 'Nothing yet today'; };
   const focusRow = (live || Object.keys(store.data.focus.days).length > 0) && pressable(h('button', { class: 'random  card focus-row', 'data-kind': live?.kind ?? 'study', on: { click: () => push({ name: 'focus' }) } }, h('i', { class: 'kind-dot' }, icon('timer')), h('span', { class: 'random-text' }, h('b', null, 'Focus'), state), icon('next')), { grow: 1.02 });
   tellFocus();
+  const kick = kickCard(today);
   const beat = live ? window.setInterval(tellFocus, 1000) : 0;
   const el = h('main', { class: 'page home' },
     h('header', { class: 'top' }, h('div', { class: 'brand' }, mark, h('div', null, h('h1', { class: 'wordmark' }, 'Reckon'), h('p', { class: 'hello' }, hello)))),
-    card, focusRow, reviseRow, h('div', { class: 'ops' }, cards), random);
+    card, kick.el, focusRow, reviseRow, h('div', { class: 'ops' }, cards), random);
 
   return {
     el,
     nav: { title: 'Reckon', actions: [{ label: `${plural(streak, 'day')} streak`, icon: 'tabStreak', text: String(streak), colour: day?.done ? '#ff7a00' : '#8e8e98', run: () => openTab('streak') }] },
-    leave: () => clearInterval(beat),
+    leave: () => { clearInterval(beat); kick.leave(); },
     enter: () => {
       if (asked > from) setTimeout(() => {
         tube.set(Math.min(1, asked / goal));
