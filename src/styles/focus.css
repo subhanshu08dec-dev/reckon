@@ -167,3 +167,4 @@ html[data-screen='focus'] .toast { top: calc(var(--safe-top) + 64px); }
 .fuse-picks [aria-pressed='true'] { color: #0b0a0e; background: #fff; }
 .fuse-box.lit .fuse-picks { display: none; }
 .burn[data-state='over'] .hearth > .figures { opacity: 1; } .burn[data-state='over'] .hearth-bead { animation: hum 1.1s ease-in-out infinite; }
+@media (max-width: 599px) { .focus { overflow-x: clip; } }

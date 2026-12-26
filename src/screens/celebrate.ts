@@ -119,5 +119,5 @@ function trail(pit: HTMLElement, i: number, up: number): void {
     { transform: `translate(-50%, ${-up}px) rotate(${i * 120 + 200}deg) scale(1.1)`, opacity: 1, offset: 0.46, easing: 'ease-in-out' },
     { transform: `translate(-50%, ${-up + 8}px) rotate(${i * 120 + 400}deg) scale(.95)`, opacity: 0.85, offset: 0.68, easing: 'ease-in' },
     { transform: `translate(-50%, ${-up * 0.5}px) rotate(${i * 120 + 470}deg) scale(.2)`, opacity: 0 },
-  ], { duration: 760 }).finished.finally(() => t.remove());
+  ], { duration: 760 }).finished.catch(() => undefined).then(() => t.remove());
 }

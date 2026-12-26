@@ -1,6 +1,7 @@
 package app.reckon;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
@@ -51,10 +52,14 @@ public class Main extends Activity {
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     turn();
-    look(false);
+    boolean night = night();
+    getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(room(night)));
+    look(night);
     if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
     root = Build.VERSION.SDK_INT >= 33 ? new GlassBar.Stage(this) : new FrameLayout(this);
     setContentView(root);
+    cover(night);
+    firstInsets();
     if (Build.VERSION.SDK_INT >= 33) try {
       bar = new GlassBar(this, new GlassBar.Host() {
         @Override public void chosen(int tab) { if (web != null) web.evaluateJavascript("window.__tab&&window.__tab(" + tab + ")", null); }
@@ -125,11 +130,65 @@ public class Main extends Activity {
     }
     web.loadUrl(HOME + link);
   }
+  /* ---- Opening ----
+     The page, the glass over it and the space for the status bar are ready at different moments. Until all of them are, the
+     opening picture stays in front. Everything behind it is already drawn for real, so then one finished picture appears. */
+  private View cover, splash;
+  private boolean open;
+  private final long born = android.os.SystemClock.uptimeMillis();
+  static int room(boolean night) { return night ? Color.BLACK : 0xfff2f2f7; }
+  /** The theme the app had last time. The first time it is the phone's. */
+  private boolean night() {
+    int was = getSharedPreferences("shell", MODE_PRIVATE).getInt("theme", -1);
+    return was < 0 ? (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES : was == 1;
+  }
+  void theme(boolean night) {
+    getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(room(night)));
+    getSharedPreferences("shell", MODE_PRIVATE).edit().putInt("theme", night ? 1 : 0).apply();
+    if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setSplashScreenTheme(night ? R.style.AppDark : R.style.AppLight);
+  }
+  private void cover(boolean night) {
+    cover = new View(this);
+    cover.setBackgroundColor(room(night));
+    addContentView(cover, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setOnExitAnimationListener((v) -> { splash = v; if (open) lift(v, v::remove); });
+    root.postDelayed(this::reveal, 7000); // Whatever happens, the app opens.
+  }
+  /** The page says it is complete. The next picture of it is the one to show. */
+  void ready() {
+    if (open || web == null) return;
+    android.util.Log.i("Reckon", "page complete after " + (android.os.SystemClock.uptimeMillis() - born) + " ms");
+    web.postVisualStateCallback(1, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { root.postOnAnimation(() -> root.postOnAnimation(Main.this::reveal)); } });
+    root.postDelayed(this::reveal, 700);
+  }
+  private void reveal() {
+    if (open) return;
+    android.util.Log.i("Reckon", "shown after " + (android.os.SystemClock.uptimeMillis() - born) + " ms");
+    open = true;
+    if (bar != null) bar.awake();
+    View c = cover;
+    cover = null;
+    lift(c, () -> ((ViewGroup) c.getParent()).removeView(c));
+    if (Build.VERSION.SDK_INT >= 31 && splash != null) { android.window.SplashScreenView v = (android.window.SplashScreenView) splash; lift(v, v::remove); }
+    splash = null;
+  }
+  private static void lift(View v, Runnable done) { v.animate().alpha(0).setDuration(170).setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().withEndAction(done); }
+  /** Known before the page is made, so nothing moves down later to make room for the clock. */
+  @SuppressLint({ "InternalInsetResource", "DiscouragedApi" }) private void firstInsets() {
+    if (Build.VERSION.SDK_INT >= 30) {
+      android.graphics.Insets b = getWindowManager().getCurrentWindowMetrics().getWindowInsets().getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+      top = b.top; bottom = b.bottom;
+    } else {
+      int t = getResources().getIdentifier("status_bar_height", "dimen", "android"), n = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+      top = t > 0 ? getResources().getDimensionPixelSize(t) : 0; bottom = n > 0 ? getResources().getDimensionPixelSize(n) : 0;
+    }
+    if (bar != null) { bar.topInset = top; bar.insets(bottom); }
+  }
   void insets() {
     if (bar != null) { bar.topInset = top; bar.insets(bottom); }
     if (web == null) return;
     float d = getResources().getDisplayMetrics().density;
-    web.evaluateJavascript("document.documentElement.style.setProperty('--safe-top','" + Math.round(top / d) + "px');document.documentElement.style.setProperty('--safe-bottom','" + Math.round(bottom / d) + "px')", null);
+    web.evaluateJavascript("(r=>{if(!r)return;r.style.setProperty('--safe-top','" + Math.round(top / d) + "px');r.style.setProperty('--safe-bottom','" + Math.round(bottom / d) + "px')})(document.documentElement)", null);
   }
   /** Dark or light status bar icons, to suit the screen behind them. */
   void look(boolean dark) {
@@ -147,7 +206,7 @@ public class Main extends Activity {
   @Override protected void onStart() { super.onStart(); visible = true; Focus.main = this; Focus.look(this); getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
   @Override protected void onStop() { super.onStop(); visible = false; Focus.look(this); }
   @Override protected void onPause() { super.onPause(); if (web != null) web.onPause(); }
-  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); Updates.back(this); }
+  @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); if (bar != null && open) bar.again(); Updates.back(this); }
   /** The bubble or the notification paused or resumed the session: the page takes that over. */
   void focusChanged() { if (web != null) web.evaluateJavascript("window.__focus&&window.__focus()", null); }
   @Override protected void onDestroy() { if (Focus.main == this) Focus.main = null; if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
@@ -208,6 +267,10 @@ public class Main extends Activity {
   /** window.Shell in the web code. Only bundled pages are ever loaded, so no other site can reach it. */
   class Shell {
     @JavascriptInterface public int build() { return BuildConfig.VERSION_CODE; }
+    /** The space the system bars need, in CSS pixels, before the first picture. */
+    @JavascriptInterface public String safe() { float d = getResources().getDisplayMetrics().density; return Math.round(top / d) + "," + Math.round(bottom / d); }
+    @JavascriptInterface public void ready() { runOnUiThread(Main.this::ready); }
+    @JavascriptInterface public void theme(boolean dark) { runOnUiThread(() -> Main.this.theme(dark)); }
     @JavascriptInterface public boolean glass() { return bar != null; }
     @JavascriptInterface public void bar(int tab, boolean dark, boolean covered) { runOnUiThread(() -> { if (bar != null) bar.state(tab, dark, covered); }); }
     /* The glass at the top, see Crown.java and src/ui/nav.ts */

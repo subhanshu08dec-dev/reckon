@@ -70,7 +70,7 @@ export function relaxScreen(asked?: SceneId): Screen {
     const old = scene, coming = makeScene(id);
     scene = coming;
     stage.append(coming.el);
-    animate(coming.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-in-out' }).finished.finally(() => { old.stop(); old.el.remove(); });
+    animate(coming.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: 'ease-in-out' }).finished.catch(() => undefined).then(() => { old.stop(); old.el.remove(); });
     mark(); to(state);
     void sound();
   }
@@ -118,7 +118,7 @@ export function relaxScreen(asked?: SceneId): Screen {
     animate(time, [{ transform: 'scale(.86)' }, { transform: 'none' }], { ease: EASE.bounce, fill: 'none' });
   }
   function seen(): void { if (!document.hidden && state === 'running' && Date.now() >= endAt) finish(); }
-  function calmDown(): void { clearInterval(hops); silence(); window.Shell?.timer?.(0); clearInterval(tick); const old = scene; if (state === 'done') { scene = makeScene(id); stage.append(scene.el); animate(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }).finished.finally(() => { old.stop(); old.el.remove(); }); } }
+  function calmDown(): void { clearInterval(hops); silence(); window.Shell?.timer?.(0); clearInterval(tick); const old = scene; if (state === 'done') { scene = makeScene(id); stage.append(scene.el); animate(scene.el, [{ opacity: 0 }, { opacity: 1 }], { duration: 500 }).finished.catch(() => undefined).then(() => { old.stop(); old.el.remove(); }); } }
   function reset(): void { feedback.tap(); calmDown(); left = minutes * 60; to('setup'); draw(); void sound(); }
   function more(): void { feedback.tap(); calmDown(); left = 300; to('running'); run(); draw(); void sound(); }
 }

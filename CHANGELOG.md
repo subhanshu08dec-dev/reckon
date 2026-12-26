@@ -2,6 +2,15 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.15.1
+
+- The app opens cleanly: its icon first, then the whole page with its glass at once. Nothing appears bit by bit or moves down any more, and the opening screen matches your dark or light theme.
+- The highlight in the tab bar no longer disappears when you come back to the app.
+- Switches and pickers are in place from the first moment a page opens.
+- The first tap, the first scroll and the Focus fire no longer cost a hitch.
+- Changing tabs very fast on a busy phone can’t leave a page blank.
+- Pop-ups let go of the page as soon as you close them, and never pile up.
+
 ## 1.15.0
 
 - The Focus timer has a new order: choose Study or Practice at the top, see your time in the ring, set a length, start. Everything fits on one screen.

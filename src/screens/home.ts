@@ -76,7 +76,7 @@ export function homeScreen(): Screen {
     animate(note.firstElementChild!, [{ transform: 'scale(0) rotate(-30deg)' }, { transform: 'none' }], { ease: EASE.bounce, delay: 220 });
     burst(card, { x: r.width / 2, y: r.height / 2, count: 22, colors: ['#FFF', '#E8FF14', '#3EFF2C'], spread: 190, size: 7 });
     await wait(2600);
-    if (el.isConnected) { animate(note, [{ opacity: 1 }, { opacity: 0 }], { duration: 420 }).finished.finally(() => note.remove()); bead.hop(30); }
+    if (el.isConnected) { animate(note, [{ opacity: 1 }, { opacity: 0 }], { duration: 420 }).finished.catch(() => undefined).then(() => note.remove()); bead.hop(30); }
   }
 }
 

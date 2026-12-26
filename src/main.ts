@@ -98,10 +98,12 @@ function onRoute(route: Route, screen: Screen): void {
 // ---- Theme ----
 /** Focus is always dark: its light comes from the fire. So is the PDF desk: there, the paper is the bright thing. */
 const darkNow = (): boolean => store.data.settings.theme === 'dark' || ['focus', 'pdf'].includes(document.documentElement.dataset.screen ?? '');
+let told0 = '';
 function paintTheme(): void {
   const root = document.documentElement, dark = darkNow();
   root.dataset.look = dark ? 'dark' : 'light';
   const scene = root.dataset.screen;
+  if (window.Shell?.theme && told0 !== store.data.settings.theme) { told0 = store.data.settings.theme; window.Shell.theme(told0 === 'dark'); }
   window.Shell?.look(dark || scene === 'celebrate' || scene === 'relax');
   tellBar();
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', scene === 'celebrate' ? '#121013' : dark ? '#000000' : '#F2F2F7');
@@ -134,9 +136,13 @@ startRevision();
 startFocus((l) => { if (document.documentElement.dataset.screen !== 'focus') toast(`Time’s up: ${hm(l.target ?? 0)} of ${l.kind} done`, { label: 'Open', run: () => push({ name: 'focus' }) }, 12_000); });
 // Follow the phone's dark mode once by default. The switch in Settings still decides after that.
 if (!store.data.settings.lookSet) store.update({ settings: { ...store.data.settings, lookSet: true, autoTheme: true } });
-const pdf = wasOpen();
+const pdf = wasOpen(), [safeTop, safeBottom] = window.Shell?.safe?.()?.split(',') ?? [];
+if (safeTop) { document.documentElement.style.setProperty('--safe-top', `${safeTop}px`); document.documentElement.style.setProperty('--safe-bottom', `${safeBottom}px`); }
 start(build, onRoute, pdf ? [{ name: 'explore' }, { name: 'pdf' }, { name: 'pdf', id: pdf }] : []);
 startFriends();
+// The phone keeps its opening picture in front until the first page is complete: letters loaded, everything measured, drawn once.
+const twoFrames = (): Promise<void> => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); });
+void Promise.race([Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(twoFrames), new Promise((r) => setTimeout(r, 1500))]).then(() => { window.Shell?.ready?.(); setTimeout(() => feedback.warm(), 700); });
 // Coming back to the app: a new day may have begun, or a reminder was snoozed.
 let seenDay = today();
 document.addEventListener('visibilitychange', () => {

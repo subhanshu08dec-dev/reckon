@@ -239,7 +239,7 @@ export function openCutter(id: string, src: string, done: (c: CutOut) => void, a
   function close(): void {
     if (closed) return;
     closed = true; covers.count--; covers.changed(); unblock(); unhear(); sized.disconnect(); worker.terminate(); URL.revokeObjectURL(url); clearTimeout(spinT);
-    animate(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px)' }], { duration: 200 }).finished.finally(() => { el.remove(); for (const c of [orig, auto, more, view, step]) c.width = c.height = 0; });
+    animate(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(40px)' }], { duration: 200 }).finished.catch(() => undefined).then(() => { el.remove(); for (const c of [orig, auto, more, view, step]) c.width = c.height = 0; });
   }
   const unblock = blockBack(close);
   document.body.append(el);

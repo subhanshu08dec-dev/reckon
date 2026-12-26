@@ -11,6 +11,7 @@ import { openCutter } from './cutter.ts';
 import { squeezeSheet } from './squeeze.ts';
 
 /** The desk with every PDF on it. */
+let known: Head[] | null = null;
 export function pdfScreen(): Screen {
   const list = h('div', { class: 'desk' }), say = h('span', null, 'Open a PDF');
   /** What the file that is being picked is for. */
@@ -31,11 +32,18 @@ export function pdfScreen(): Screen {
   };
   const item = (d: Head, i: number): HTMLElement => h('div', { class: 'desk-item' },
     pressable(h('button', { class: 'desk-doc', 'aria-label': `${d.name}, page ${d.page + 1} of ${d.count}`, on: { click: () => push({ name: 'pdf', id: d.id }) } },
-      h('span', { class: 'desk-sheet', style: { '--lean': `${[-1.4, 1.1, 0.8, -0.9][i % 4]}deg` } }, h('img', { src: pageUrl(d.id, 0, 0.7), alt: '', loading: 'lazy', decoding: 'async', draggable: 'false' })), h('b', null, d.name)), { grow: 1.03 }),
+      h('span', { class: 'desk-sheet', style: { '--lean': `${[-1.4, 1.1, 0.8, -0.9][i % 4]}deg` } }, h('img', { src: pageUrl(d.id, 0, 0.7), alt: '', decoding: 'async', draggable: 'false' })), h('b', null, d.name)), { grow: 1.03 }),
     h('div', { class: 'desk-foot' }, h('small', null, d.page ? `Page ${d.page + 1} of ${d.count}` : plural(d.count, 'page')), h('button', { class: 'desk-more', 'aria-label': `More for ${d.name}`, on: { click: () => { feedback.tap(); sheetFor(d); } } }, icon('dots'))));
   const empty = (): HTMLElement => h('div', { class: 'desk-empty' }, h('div', { class: 'desk-hero' }, h('i'), h('i', null, h('u'), h('u'), h('u'), h('u')), new Bead('happy').el),
     h('p', null, canPdf ? 'Write on any PDF, highlight it, put pictures on it and add blank pages. You can also make big PDFs smaller.' : 'The PDF editor works in the Android app. This browser can’t open and save PDFs the same way.'));
-  const load = async (): Promise<void> => { const all = canPdf ? await docs() : []; list.classList.toggle('bare-desk', !all.length); list.replaceChildren(...(all.length ? all.map(item) : [empty()])); };
+  const lay = (all: Head[]): void => { known = all; list.classList.toggle('bare-desk', !all.length); list.replaceChildren(...(all.length ? all.map(item) : [empty()])); };
+  /** What was on the desk last time is there at once. It is only laid out anew if something is different. */
+  const load = async (): Promise<void> => {
+    const all = canPdf ? await docs() : [], first = !list.firstChild;
+    if (!first && JSON.stringify(all) === JSON.stringify(known)) return;
+    lay(all);
+    if (first) animate(list, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'none' });
+  };
   const calm = (): void => { open.disabled = small.disabled = cut.disabled = false; say.textContent = 'Open a PDF'; };
   const unhear = onPdf((what, a, b) => {
     if (what === 'image') { calm(); openCutter(LOOSE, a, (c) => cutReady(c.name)); return; }
@@ -48,7 +56,7 @@ export function pdfScreen(): Screen {
     else if (what === 'idle') calm();
     else if (what === 'list') void load();
   });
-  if (canPdf) void load(); else { list.classList.add('bare-desk'); list.append(empty()); }
+  if (canPdf) { if (known) lay(known); void load(); } else { list.classList.add('bare-desk'); list.append(empty()); }
   return {
     enter: () => { animate(open, [{ transform: 'translateY(90px)' }, { transform: 'none' }], { ease: EASE.pop, fill: 'none' }); },
     leave: unhear,

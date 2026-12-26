@@ -198,6 +198,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
       r.drawRenderNode(bent);
       strip.endRecording();
       to.drawRenderNode(strip);
+      fillDrop();
       to.drawRenderNode(drop);
     }
     if (headOn) { slice(head, 0, w, Math.round(topInset + 76 * d)); to.drawRenderNode(head); }
@@ -347,8 +348,11 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   }
 
   /* ---- Motion ---- */
+  /** While the app is opening nothing moves or fades: everything is simply in its place. All three programs run once behind the opening picture, so none of them has to be prepared during the first touch or scroll. */
+  private boolean asleep = true;
+  void awake() { asleep = false; crown.asleep = false; paint(); }
   private void start() {
-    if (calm()) { x.jump(x.target); lift.jump(0); shown.jump(shown.target); dark.jump(dark.target); under.jump(under.target); playing = -1; paint(); return; }
+    if (asleep || calm()) { x.jump(x.target); lift.jump(0); shown.jump(shown.target); dark.jump(dark.target); under.jump(under.target); playing = -1; paint(); return; }
     if (running) return;
     running = true; last = 0;
     Choreographer.getInstance().postFrameCallback(this);
@@ -370,7 +374,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
   private void paint() {
     if (web == null || getWidth() == 0 || getParent() == null) return;
     float show = clamp(shown.value), up = clamp(lift.value), raw = (float) Math.max(0, Math.min(1.12, lift.value));
-    boolean strips = show > 0.001f, heads = under.value > 0.004;
+    boolean strips = show > 0.001f, heads = asleep || under.value > 0.004;
     int from = Math.max(0, Math.round((high - 36) * d));
     if (strips != stripOn || heads != headOn || from != stripTop) { stripOn = strips; headOn = heads; stripTop = from; ((View) getParent()).invalidate(); }
     if (heads) {
@@ -395,10 +399,7 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     float cx = (left + c + push) * d, cy = (high + TALL / 2 + drop) * d;
     int lx = Math.round(cx - LOUPE_W / 2 * d), ly = Math.round(cy - LOUPE_H / 2 * d), rw = Math.round(LOUPE_W * d), rh = Math.round(LOUPE_H * d);
     this.drop.setPosition(lx, ly, lx + rw, ly + rh);
-    RecordingCanvas r = this.drop.beginRecording(rw, rh);
-    r.translate(-lx, -ly);
-    r.drawRenderNode(strip);
-    this.drop.endRecording();
+    fillDrop();
     glass.setFloatUniform("d", d); glass.setFloatUniform("up", up); glass.setFloatUniform("show", show); glass.setFloatUniform("dark", night);
     glass.setFloatUniform("lens", cx - lx, cy - ly, w / 2 * d, h / 2 * d);
     this.drop.setRenderEffect(RenderEffect.createRuntimeShaderEffect(glass, "content"));
@@ -411,6 +412,17 @@ final class GlassBar extends FrameLayout implements Choreographer.FrameCallback 
     hole.addRoundRect(new RectF(c - w / 2, TALL / 2 - h / 2, c + w / 2, TALL / 2 + h / 2), Math.min(w, h) / 2, Math.min(w, h) / 2, Path.Direction.CW);
     invalidate(); loupe.invalidate();
   }
+  /** What the lens looks at. Android may throw this away while the app is in the background, so each new picture of the page renews it. */
+  private void fillDrop() {
+    int w = drop.getWidth(), h = drop.getHeight();
+    if (w <= 0 || h <= 0) return;
+    RecordingCanvas r = drop.beginRecording(w, h);
+    r.translate(-drop.getLeft(), -drop.getTop());
+    r.drawRenderNode(strip);
+    drop.endRecording();
+  }
+  /** The app is on screen again: everything the graphics chip kept is made anew. */
+  void again() { barX = -1; paint(); crown.again(); if (getParent() != null) ((View) getParent()).invalidate(); if (web != null) web.invalidate(); }
   private void bend() { bent.setRenderEffect(RenderEffect.createRuntimeShaderEffect(page, "content")); }
   /** The page changed. New effects make the pictures built on it draw themselves again. */
   void look() {

@@ -4,7 +4,7 @@ import { store } from './store.ts';
 let ctx: AudioContext | null = null;
 let out: AudioNode | null = null;
 
-function audio(): AudioContext | null {
+function audio(wake = true): AudioContext | null {
   if (!store.data.settings.sound) return null;
   try {
     if (!ctx) {
@@ -14,7 +14,7 @@ function audio(): AudioContext | null {
       master.connect(soft).connect(ctx.destination);
       out = master;
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (wake && ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch { return null; }
 }
@@ -62,6 +62,8 @@ let tapped = 0;
 export const feedback = {
   /** Browsers only start sound after a touch, so this runs on the first one. */
   unlock: (): void => { audio(); },
+  /** Setting sound up takes a moment. It happens while nothing moves, not during the first tap. */
+  warm: (): void => { if (window.Shell) audio(false); },
   tap: (): void => { if (performance.now() - tapped < 80) return; tapped = performance.now(); tone(1100, 0, 0.03, 0.05, 'sine', 700); buzz(6); },
   tick: (): void => { tone(1500, 0, 0.018, 0.035); buzz(4); },
   /** The pitch climbs with every right answer in a row. */

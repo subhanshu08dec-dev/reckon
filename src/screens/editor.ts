@@ -204,7 +204,7 @@ export function editorScreen(id: string): Screen {
     const v = view(), n = v.els.get(i);
     page().items = page().items.filter((x) => x.id !== i); v.els.delete(i);
     if (sel === i) select(null);
-    if (n) { const t = n.style.transform; animate(n, [{ transform: t, opacity: 1 }, { transform: `${t} scale(.7)`, opacity: 0 }], { duration: 130 }).finished.finally(() => n.remove()); }
+    if (n) { const t = n.style.transform; animate(n, [{ transform: t, opacity: 1 }, { transform: `${t} scale(.7)`, opacity: 0 }], { duration: 130 }).finished.catch(() => undefined).then(() => n.remove()); }
     commit();
   }
   /** Text keeps the corner it grows from: left text its left side, centred text its middle. */

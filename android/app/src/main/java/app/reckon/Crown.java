@@ -85,7 +85,7 @@ final class Crown extends View implements Choreographer.FrameCallback {
   private Mark name, gone;
   private boolean covered, away, running;
   private long last;
-  boolean on;
+  boolean on, asleep = true;
 
   Crown(Context c) {
     super(c);
@@ -144,6 +144,7 @@ final class Crown extends View implements Choreographer.FrameCallback {
   /* ---- Motion ---- */
   private void start() {
     shown.target = covered || away || (pads.isEmpty() && name == null) ? 0 : 1;
+    if (asleep) { for (GlassBar.Spring s : new GlassBar.Spring[] { shown, dark, clear, title, leaving }) s.jump(s.target); for (Pad p : pads) for (GlassBar.Spring s : new GlassBar.Spring[] { p.x, p.w, p.size, p.touch, p.ink }) s.jump(s.target); show(); return; }
     if (running) return;
     running = true; last = 0;
     Choreographer.getInstance().postFrameCallback(this);
@@ -180,6 +181,7 @@ final class Crown extends View implements Choreographer.FrameCallback {
     }
     invalidate();
   }
+  void again() { show(); }
   /** The page moved, so what shines through the glass is another picture. */
   void look() { if (on) node.setRenderEffect(RenderEffect.createRuntimeShaderEffect(glass, "content")); }
   /** How much of the page the glass needs to see, in pixels from the top. */

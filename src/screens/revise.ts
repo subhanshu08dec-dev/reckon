@@ -30,7 +30,7 @@ export function reviseWithUndo(ids: number[], from?: HTMLElement): void {
   if (!from) { refresh(); return; }
   const r = from.getBoundingClientRect();
   burst(from, { x: r.width / 2, y: r.height / 2, count: 14, colors: ['#fff', '#E8FF14', '#3EFF2C'], spread: 120, size: 6 });
-  animate(from, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.35 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 380 }).finished.finally(() => { if (from.isConnected) refresh(); });
+  animate(from, [{ transform: 'none', opacity: 1 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.35 }, { transform: 'scale(.9)', opacity: 0 }], { duration: 380 }).finished.catch(() => undefined).then(() => { if (from.isConnected) refresh(); });
 }
 
 export function reviseScreen(): Screen {

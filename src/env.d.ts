@@ -10,6 +10,7 @@ interface Window { Shell?: { build(): number; repo(): string; look(dark: boolean
   /** True when Android draws the tab bar itself. See GlassBar.java. */ glass?(): boolean;
   /** The open tab, or -1 for none. `covered` while a sheet lies over the bar. */ bar(tab: number, dark: boolean, covered: boolean): void;
   /** How far the page is scrolled under the clock, 0 to 1. */ edge(amount: number, tinted: boolean): void;
+  /** Opening, see Main.java: the space for the system bars as "top,bottom", the page is complete, the theme to open with next time. */ safe?(): string; ready?(): void; theme?(dark: boolean): void;
   /** The glass at the top. See Crown.java and ui/nav.ts. */ crown?(wish: string): void; crownTitle?(show: boolean): void; crownClear?(yes: boolean): void; crownTouch?(id: string): void;
   /** Hands Android what it needs to remind and back up while the app is closed. */ sync(due: string, backup: string): void;
   /** Topics snoozed from a notification: [[id, day]]. Reading clears them. */ takeSnoozes(): string;

@@ -268,7 +268,7 @@ function heatCard(days: F.Focus['days'], now: DayKey): HTMLElement {
     return [h('div', { class: 'heat-names', 'aria-hidden': 'true' }, names), h('div', { class: 'heat-year' }, cols)];
   }
   const draw = (): void => { body.replaceChildren(...(kept.heat ? halfYear() : month())); detail.textContent = about(now); };
-  const pick = words(['Month', '6 months'], kept.heat, (i) => { kept.heat = i; draw(); });
+  const pick = words(['Month', '6 months'], kept.heat, (i) => { kept.heat = i; const from = body.offsetHeight; draw(); body.style.overflow = 'clip'; animate(body, [{ height: `${from}px` }, { height: `${body.offsetHeight}px` }], { duration: 260, easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'none' }).finished.catch(() => undefined).then(() => { body.style.overflow = ''; }); });
   draw();
   return h('section', { class: 'tile tile-heat' }, h('div', { class: 'tile-head' }, h('h2', null, 'Heat map'), pick), body, detail,
     h('div', { class: 'heat-key', 'aria-hidden': 'true' }, h('span', null, h('i', { class: 'heat heat-1' }), 'Under half'), h('span', null, h('i', { class: 'heat heat-2' }), 'Over half'), h('span', null, h('i', { class: 'heat heat-3' }, h('i')), 'Completed')));

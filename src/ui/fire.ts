@@ -106,7 +106,21 @@ export class Fire {
     const part = (type: number, text: string): WebGLShader => { const s = gl.createShader(type)!; gl.shaderSource(s, text); gl.compileShader(s); return s; };
     const p = gl.createProgram()!;
     gl.attachShader(p, part(gl.VERTEX_SHADER, VERTEX)); gl.attachShader(p, part(gl.FRAGMENT_SHADER, FRAGMENT)); gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { this.gl = null; return null; }
+    // Building the program takes the phone a while. It does that by itself, and the fire comes in when it is done, instead of everything waiting for it.
+    const aside = reducedMotion() ? null : gl.getExtension('KHR_parallel_shader_compile');
+    let draw: ((t: number) => void) | null = null, dead = false;
+    this.el.style.opacity = '0';
+    return (t) => {
+      if (dead || (!draw && aside && !gl.getProgramParameter(p, aside.COMPLETION_STATUS_KHR))) return;
+      if (!draw) {
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { dead = true; return; }
+        draw = this.begin(gl, p);
+        this.el.style.transition = 'opacity .3s'; this.el.style.opacity = '';
+      }
+      draw(t);
+    };
+  }
+  private begin(gl: WebGLRenderingContext, p: WebGLProgram): (t: number) => void {
     gl.useProgram(p);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.bindAttribLocation(p, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(p, 'a'), 2, gl.FLOAT, false, 0, 0);

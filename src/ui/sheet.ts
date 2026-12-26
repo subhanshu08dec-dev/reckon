@@ -1,5 +1,6 @@
 import { blockBack } from '../router.ts';
 import { h } from './dom.ts';
+import { settleLenses } from './lens.ts';
 import { animate, EASE } from './motion.ts';
 
 export interface Sheet { close: () => void }
@@ -13,12 +14,14 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
   const close = (): void => {
     if (!open) return;
     open = false;
+    // From here on it is only leaving: taps already belong to the page below.
+    wrap.classList.add('going'); wrap.style.pointerEvents = 'none';
     covers.count--; covers.changed();
     unblock();
     removeEventListener('keydown', key);
     const y = panel.getBoundingClientRect().height;
     animate(shade, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 });
-    animate(panel, [{ transform: `translateY(${dragY}px)`, opacity: 1 }, { transform: `translateY(${y + 40}px)`, opacity: 0.99 }], { duration: 240, easing: 'cubic-bezier(.4,0,.8,.4)' }).finished.finally(() => { wrap.remove(); before?.focus?.({ preventScroll: true }); });
+    animate(panel, [{ transform: `translateY(${dragY}px)`, opacity: 1 }, { transform: `translateY(${y + 40}px)`, opacity: 0.99 }], { duration: 240, easing: 'cubic-bezier(.4,0,.8,.4)' }).finished.catch(() => undefined).then(() => { wrap.remove(); before?.focus?.({ preventScroll: true }); });
     onClose?.();
   };
   // The end of the very tap that opened the sheet also lands here. Only a tap that began on the shade closes it.
@@ -61,7 +64,9 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
   panel.addEventListener('pointerup', end);
   panel.addEventListener('pointercancel', end);
 
+  document.querySelectorAll('.sheet-wrap.going').forEach((e) => e.remove());
   document.body.append(wrap);
+  settleLenses(panel);
   covers.count++; covers.changed();
   animate(shade, [{ opacity: 0 }, { opacity: 1 }], { duration: 260, fill: 'none' });
   animate(panel, [{ transform: 'translateY(100%)', opacity: 1 }, { transform: 'none', opacity: 1 }], { ease: EASE.snap, fill: 'none' });
@@ -72,7 +77,7 @@ export function openSheet(title: string, content: (close: () => void) => (Node |
 let current: HTMLElement | null = null;
 export function toast(text: string, action?: { label: string; run: () => void }, ms = 6000): void {
   current?.remove();
-  const hide = (): void => { if (el.isConnected) animate(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-24px) scale(.94)' }], { duration: 200 }).finished.finally(() => el.remove()); };
+  const hide = (): void => { if (el.isConnected) animate(el, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-24px) scale(.94)' }], { duration: 200 }).finished.catch(() => undefined).then(() => el.remove()); };
   const el = h('div', { class: 'toast', role: 'status' }, h('span', null, text), action && h('button', { on: { click: () => { hide(); action.run(); } } }, action.label));
   current = el;
   document.body.append(el);

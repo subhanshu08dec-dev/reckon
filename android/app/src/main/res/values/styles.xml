@@ -6,4 +6,9 @@
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
   </style>
+  <!-- What Android shows while the app opens. The app picks the one that suits its own theme for the next time, see Main.theme. -->
+  <style name="AppLight" parent="App"><item name="android:windowBackground">@color/day</item></style>
+  <style name="AppDark" parent="App"><item name="android:windowBackground">@color/night</item></style>
+  <color name="day">#F2F2F7</color>
+  <color name="night">#000000</color>
 </resources>

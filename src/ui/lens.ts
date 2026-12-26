@@ -23,6 +23,9 @@ const SIZE: Record<Kind, (cell: number, H: number) => { rest: [number, number]; 
   segment: (cell, H) => ({ rest: [cell, H - 6], full: [cell + 18, H + 16], zoom: 1.1 }),
   tabs: (cell, H) => ({ rest: [Math.min(cell, H - 5), H - 8], full: [H + 19, H + 17], zoom: 1.16 }),
 };
+const looks = new WeakMap<Element, () => (() => void) | null>();
+/** Puts every knob inside in its place at once, before the first picture of a page. */
+export function settleLenses(inside: Element): void { [...inside.querySelectorAll('.lens')].map((e) => looks.get(e)?.()).forEach((write) => write?.()); }
 /** After a tap the glass rests this long on its new place before it settles. */
 const LINGER = 230;
 /** Goes up when a phone cannot keep pace: 1 leaves the symbols unbent, 2 also gives up the bend behind the lens. */
@@ -81,7 +84,7 @@ export function lens(o: LensOptions): Lens {
     if (live && warpBehind && eased < 2) { const frost = Math.round((1 - t) * 24) / 4; glass.style.backdropFilter = `${frost ? `blur(${frost}px) ` : ''}url(#${warpBehind}) var(--lens-look)`; }
     if (isSwitch) { el.style.setProperty('--on', clamp(tint.value, 0, 1).toFixed(3)); return; }
     // What the glass covers is cut out of the track, with a sharp edge, so nothing shows twice.
-    const l = c - w / 2 - row.offsetLeft, r = l + w, top = (H - ht) / 2, b = top + ht, q = Math.min(w, ht) / 2;
+    const l = c - w / 2 - rowLeft, r = l + w, top = (H - ht) / 2, b = top + ht, q = Math.min(w, ht) / 2;
     row.style.clipPath = `path(evenodd, "M-40 -40H${W + 40}V${H + 40}H-40ZM${l + q} ${top}H${r - q}A${q} ${q} 0 0 1 ${r - q} ${b}H${l + q}A${q} ${q} 0 0 1 ${l + q} ${top}Z")`;
     // The bar itself gives a little towards the finger.
     if (kind === 'tabs' && !eased) el.style.translate = `${((c - W / 2) / W) * 9 * t}px`;
@@ -97,10 +100,17 @@ export function lens(o: LensOptions): Lens {
       if (!el.isConnected || (dragId === -1 && Math.abs(x.velocity) < 2 && Math.abs(x.value - x.target) < 0.1 && lift.resting && lift.target === 0 && tint.resting)) { x.jump(x.target); lift.jump(0); draw(); stop = null; return false; }
     });
   };
-  const measure = (): void => {
-    if (!track.clientWidth) return;
-    W = track.clientWidth; H = track.clientHeight;
-    size = SIZE[kind](isSwitch ? 0 : cells[0].offsetWidth, H);
+  let rowLeft = 0;
+  /** Looks first and writes later, so many of them on a page cost one layout and not one each. */
+  const look = (): (() => void) | null => {
+    const w = track.clientWidth, ht = track.clientHeight;
+    if (!w || (ready && w === W && ht === H)) return null;
+    const cell = isSwitch ? 0 : cells[0].offsetWidth, from = row.offsetLeft;
+    W = w; H = ht; rowLeft = from; size = SIZE[kind](cell, H);
+    const at = centre(index);
+    return () => settle(at);
+  };
+  const settle = (at: number): void => {
     size.full = [Math.round(size.full[0]), Math.round(size.full[1])];
     const [fw, fh] = size.full;
     view.style.width = `${fw}px`; view.style.height = `${fh}px`;
@@ -108,11 +118,12 @@ export function lens(o: LensOptions): Lens {
     // The Android app draws its own tab bar.
     if (kind !== 'tabs' || !document.documentElement.classList.contains('native-bar')) void bendFilter(fw, fh, isSwitch ? 'switch' : kind === 'tabs' ? 'icons' : 'lens').then((id) => { warp = id; });
     if (kind === 'tabs' && canBendBehind && !document.documentElement.classList.contains('native-bar')) void bendFilter(fw, fh, 'lens').then((id) => { warpBehind = id; });
-    x.jump(centre(index)); tint.jump(index);
+    x.jump(at); tint.jump(index);
     draw();
     ready = true;
   };
-  new ResizeObserver(measure).observe(track);
+  new ResizeObserver(() => look()?.()).observe(track);
+  looks.set(el, look);
 
   const mark = (): void => {
     if (isSwitch) el.setAttribute('aria-checked', String(index === 1));

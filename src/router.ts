@@ -2,6 +2,7 @@ import { isOp } from './app.ts';
 import type { Op } from './core/types.ts';
 import { isScene, type SceneId } from './core/scenes.ts';
 import { animate, reducedMotion } from './ui/motion.ts';
+import { settleLenses } from './ui/lens.ts';
 import type { NavSpec } from './ui/nav.ts';
 
 export type Tab = 'home' | 'explore' | 'streak' | 'stats' | 'settings';
@@ -30,7 +31,7 @@ const blockers: (() => void)[] = [];
 let stepping = 0, next: Tab | null = null;
 function step(by: number): void {
   if (stepping) return;
-  stepping = window.setTimeout(stepped, 500);
+  stepping = window.setTimeout(stepped, 2500); // Only if no answer comes at all. A slow phone may need a second.
   history.go(by);
 }
 function stepped(): void {
@@ -71,12 +72,15 @@ function fadeThrough(swap: () => void): void {
   old?.cancel();
   fade = out;
   host.style.pointerEvents = 'none';
-  out.finished.then(() => {
+  // However busy the phone is, the old page makes way and the new one is seen.
+  Promise.race([out.finished, new Promise((r) => setTimeout(r, 260))]).then(() => {
     leaving = false;
     swap();
     // This starts counting with the first picture of the new page, however long that takes to lay out.
     fade = host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2, 0, .2, 1)' });
     out.cancel();
+    const shown = fade;
+    setTimeout(() => shown.cancel(), 600);
     const now = screen;
     requestAnimationFrame(() => { if (screen === now) now?.enter?.(); });
   }, () => undefined);
@@ -86,7 +90,7 @@ function show(move: Move, shared?: Shared): void {
     host.style.pointerEvents = '';
     screen?.leave?.();
     screen = build(entry.route);
-    host.replaceChildren(screen.el);
+    host.replaceChildren(screen.el); settleLenses(host);
     host.scrollTop = 0;
     root.dataset.screen = entry.route.name;
     onChange(entry.route, screen);
@@ -108,7 +112,7 @@ function show(move: Move, shared?: Shared): void {
   const vt = document.startViewTransition(() => { swap(); for (const el of Object.values(names)) el?.style.removeProperty('view-transition-name'); });
   void vt.updateCallbackDone.then(() => screen?.enter?.());
   vt.ready.catch(() => undefined);
-  void vt.finished.finally(() => { if (root.dataset.nav === move) delete root.dataset.nav; });
+  void vt.finished.catch(() => undefined).then(() => { if (root.dataset.nav === move) delete root.dataset.nav; });
 }
 /** Elements that turn into a matching element on the next screen. */
 export type Shared = Record<string, HTMLElement | null>;
@@ -117,7 +121,7 @@ export function push(route: Route, shared?: Shared): void { entry = { route, dep
 export function replace(route: Route, move: Move = 'fade'): void { entry = { route, depth: entry.depth }; save('replaceState'); show(move); }
 export function back(): void { if (locked) { entry.depth = 0; replace({ name: 'home' }, 'pop'); } else if (entry.depth > 0) step(-1); else if (entry.route.name !== 'home') replace({ name: 'home' }, 'pop'); }
 /** Draws the current screen again after its data changed underneath it. */
-export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); host.scrollTop = top; onChange(entry.route, screen); screen.enter?.(); }
+export function refresh(): void { const top = host.scrollTop; screen?.leave?.(); screen = build(entry.route); host.replaceChildren(screen.el); settleLenses(host); host.scrollTop = top; onChange(entry.route, screen); screen.enter?.(); }
 export function home(): void { if (entry.depth > 0 && !locked) step(-entry.depth); else replace({ name: 'home' }, 'pop'); }
 export function openTab(name: Tab): void {
   if (stepping) { next = name; return; }
@@ -139,7 +143,7 @@ export function start(makeScreen: typeof build, changed: typeof onChange, resume
   save('replaceState');
   (linked.name !== 'home' ? [linked] : resume).forEach((route, i) => { entry = { route, depth: i + 1 }; save('pushState'); });
   screen = build(entry.route);
-  host.replaceChildren(screen.el);
+  host.replaceChildren(screen.el); settleLenses(host);
   root.dataset.screen = entry.route.name;
   onChange(entry.route, screen);
   screen.enter?.();
