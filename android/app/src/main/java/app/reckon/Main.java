@@ -50,6 +50,7 @@ public class Main extends Activity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
+    turn();
     look(false);
     if (Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
     root = Build.VERSION.SDK_INT >= 33 ? new GlassBar.Stage(this) : new FrameLayout(this);
@@ -136,6 +137,11 @@ public class Main extends Activity {
     if (!dark) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
     getWindow().getDecorView().setSystemUiVisibility(f);
   }
+  /** A phone stays upright. A tablet and an unfolded phone turn freely, and the page lays itself out for the width (styles/tablet.css). */
+  void turn() {
+    int want = getResources().getConfiguration().smallestScreenWidthDp >= 600 ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+    if (getRequestedOrientation() != want) setRequestedOrientation(want);
+  }
   void back() { if (web != null && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
   @Override public void onBackPressed() { back(); }
   @Override protected void onStart() { super.onStart(); visible = true; Focus.main = this; Focus.look(this); getSystemService(android.app.NotificationManager.class).cancel(Reminders.TIMER_NOTE); }
@@ -146,7 +152,7 @@ public class Main extends Activity {
   void focusChanged() { if (web != null) web.evaluateJavascript("window.__focus&&window.__focus()", null); }
   @Override protected void onDestroy() { if (Focus.main == this) Focus.main = null; if (web != null) { root.removeView(web); web.destroy(); web = null; } super.onDestroy(); }
 
-  @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
+  @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); turn(); if (web != null) web.evaluateJavascript("window.__dark&&window.__dark()", null); }
   @Override protected void onActivityResult(int what, int result, Intent data) {
     super.onActivityResult(what, result, data);
     Uri u = result == RESULT_OK && data != null ? data.getData() : null;

@@ -11,7 +11,7 @@
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
   <application android:label="Reckon" android:icon="@mipmap/icon" android:theme="@style/App" android:allowBackup="true" android:dataExtractionRules="@xml/backup" android:usesCleartextTraffic="false">
-    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:resizeableActivity="true" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection">
       <!-- The launcher entry sits on the activity itself. Versions 1.7 to 1.9 used switchable aliases, and Android remembers
            which of those were off. This name was never switched off, so there is always exactly one icon. -->
       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>

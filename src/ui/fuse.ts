@@ -10,7 +10,7 @@ import { Roll } from './roll.ts';
 const GAP = 11, MAX = 180, TALL = 92;
 export class Fuse {
   readonly el: HTMLElement;
-  private canvas = h('canvas'); private g = this.canvas.getContext('2d')!; private roll = new Roll('Free', 'num');
+  private canvas = h('canvas'); private g = this.canvas.getContext('2d')!; private roll = new Roll('No limit', 'num');
   private head = h('div', { class: 'match-head', 'aria-hidden': 'true' }, h('i', { class: 'mini-fire' }), this.roll.el);
   private v = 0; private shown = -1; private w = 0; private burning = false; private stop: (() => void) | null = null; private ticked = 0;
   private sparks: { x: number; y: number; vx: number; vy: number; t: number; life: number }[] = [];
@@ -49,7 +49,7 @@ export class Fuse {
   private halt(): void { this.stop?.(); this.stop = null; }
   private move(v: number): void { this.v = v; this.label(); this.draw(); }
   private label(animated = true): void {
-    const n = this.burning ? Math.ceil(this.v) : this.value, text = this.burning ? (this.v <= 0 ? 'Done' : this.v < 1 ? `${Math.ceil(this.v * 60)}s` : String(n)) : n ? String(n) : 'Free';
+    const n = this.burning ? Math.ceil(this.v) : this.value, text = this.burning ? (this.v <= 0 ? 'Done' : this.v < 1 ? `${Math.ceil(this.v * 60)}s` : `${n} min`) : n ? `${n} min` : 'No limit';
     this.roll.set(text, animated, n >= this.shown);
     if (n === this.shown) return;
     const first = this.shown < 0;

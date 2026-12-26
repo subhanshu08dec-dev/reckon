@@ -1,0 +1,23 @@
+// A tablet: the whole screen is used, and the page follows when the tablet is turned while the app is open.
+import { execSync, execFileSync, spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const sh = (c) => execSync(c, { encoding: 'utf8', maxBuffer: 1e8, timeout: 60000 }).trim(), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync('shots', { recursive: true });
+const shot = (n) => writeFileSync(`shots/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 1e8 }));
+sh('adb shell settings put global hide_error_dialogs 1'); sh('adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true'); sh('adb shell wm size 800x1280 && adb shell wm density 160 && adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 0'); await wait(6000); sh('adb logcat -c'); sh('adb shell am start -W -n app.reckon/.Main'); await wait(9000);
+sh(`adb forward tcp:9222 localabstract:webview_devtools_remote_${sh('adb shell pidof app.reckon').split(' ')[0]}`);
+const page = (await (await fetch('http://127.0.0.1:9222/json')).json()).find((p) => p.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });
+let n = 0; const waiting = new Map(); ws.onmessage = (m) => { const d = JSON.parse(m.data); waiting.get(d.id)?.(d.result); };
+const js = (expression) => new Promise((r) => { const id = ++n; waiting.set(id, (x) => r(x?.result?.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true, awaitPromise: true } })); });
+await js(`(()=>{const x=${readFileSync('scripts/look/state.json', 'utf8')};Object.assign(x.settings,{theme:'light',autoTheme:false,lookSet:true});localStorage['reckon.data']=JSON.stringify(x);location.hash='#/';location.reload()})()`); await wait(6000);
+const k = await js('devicePixelRatio'), rect = async (sel) => JSON.parse(await js(`JSON.stringify(document.querySelector('${sel}').getBoundingClientRect())`));
+const go = async (hash, name) => { await js(`location.hash='${hash}'`); await wait(6000); shot(name); };
+const size = () => js('innerWidth+"x"+innerHeight+" safe "+getComputedStyle(document.documentElement).getPropertyValue("--safe-top")+" "+getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")');
+console.log('LOG TABLET upright', await size()); await go('#/', 't-home');
+sh('adb shell settings put system user_rotation 1'); await wait(7000);
+console.log('LOG TABLET turned', await size()); await go('#/', 't-home-side'); await go('#/setup/mul', 't-setup-side'); await go('#/settings', 't-settings-side');
+const r = await rect('.part'); sh(`adb shell input tap ${Math.round((r.x + 60) * k)} ${Math.round((r.y + 20) * k)}`); await wait(6000); console.log('LOG TABLET row leads to', await js('location.hash')); shot('t-practice-side');
+sh('adb shell settings put system user_rotation 0'); await wait(7000); console.log('LOG TABLET back upright', await size()); shot('t-practice');
+console.log('LOG TABLET errors', sh("adb logcat -d | grep -E 'FATAL EXCEPTION|W Reckon|at app.reckon' | head -20 || true") || 'none');
+await go('#/focus', 't-focus'); sh('adb shell settings put system user_rotation 1'); await wait(7000); shot('t-focus-side');
+sh('adb shell wm size reset && adb shell wm density reset'); ws.close(); process.exit(0);

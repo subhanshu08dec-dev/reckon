@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.15.0
+
+- The Focus timer has a new order: choose Study or Practice at the top, see your time in the ring, set a length, start. Everything fits on one screen.
+- While the timer runs there are two clear buttons, Pause and Finish. Deleting a session is a quiet line below them.
+- Reckon now has its own layout for tablets and unfolded phones, upright and on the side. It uses the whole screen and turns with the tablet.
+
 ## 1.14.0
 
 - The buttons at the top of every page are now the same liquid glass as the tab bar. They bend the page behind them and change smoothly from one page to the next.

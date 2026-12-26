@@ -10,3 +10,4 @@ import './pdf.css';
 import './nav.css';
 import './buttons.css';
 import './settings.css';
+import './tablet.css';

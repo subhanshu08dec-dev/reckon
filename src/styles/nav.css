@@ -1,5 +1,5 @@
 /* The top of a page: glass that floats, in the places iOS puts it. See ui/nav.ts. */
-.nav { position: fixed; z-index: 10; top: calc(var(--safe-top) + 10px); left: 0; right: 0; width: min(500px, 100%); margin: 0 auto; padding: 0 16px; height: 46px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; --mark: var(--ink); transition: opacity .35s, translate .5s var(--snap); }
+.nav { position: fixed; z-index: 10; top: calc(var(--safe-top) + 10px); left: 0; right: 0; margin: 0 auto; padding: 0 16px; height: 46px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; --mark: var(--ink); transition: opacity .35s, translate .5s var(--snap); }
 .nav.is-away { opacity: 0; }
 .nav-side { display: flex; gap: 8px; }
 .nav-pad { pointer-events: auto; position: relative; display: flex; align-items: center; justify-content: center; gap: 5px; min-width: 46px; height: 46px; border-radius: 23px; color: var(--ink); --press-light: rgb(255 255 255 / .75);

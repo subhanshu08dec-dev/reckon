@@ -74,30 +74,22 @@ export function focusScreen(): Screen {
 // ---- Timer ----
 const N = 104, FROM = 140, SWEEP = 260;
 const point = (deg: number, r: number): [number, number] => { const a = (deg * Math.PI) / 180; return [170 + Math.cos(a) * r, 170 + Math.sin(a) * r]; };
-/** The dial: one mark for every hundredth of the goal, a longer one with a number for every hour. */
+/** The dial: one mark for every hundredth of the goal, with the character and the time inside. */
 class Dial {
-  readonly el = svg('<svg class="dial" viewBox="0 0 340 340" aria-hidden="true"><g class="dial-off"></g><g class="dial-lit"></g><g class="dial-hours"></g><circle class="dial-head" r="5"/></svg>');
-  private lit = this.el.querySelector('.dial-lit')!; private head = this.el.querySelector<SVGElement>('.dial-head')!; private hours = this.el.querySelector('.dial-hours')!;
-  private goal = 0; private shown = -1;
+  readonly el = svg('<svg class="dial" viewBox="0 0 340 340" aria-hidden="true"><g class="dial-off"></g><g class="dial-lit"></g><circle class="dial-head" r="5"/></svg>');
+  private lit = this.el.querySelector('.dial-lit')!; private head = this.el.querySelector<SVGElement>('.dial-head')!;
+  private shown = -1;
   constructor() {
-    const mark = (i: number): string => { const a = FROM + (SWEEP * i) / (N - 1), [x, y] = point(a, 164), [u, v] = point(a, 151); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${u.toFixed(1)} ${v.toFixed(1)}"${i % 2 ? '' : ''} style="--i:${(i / N).toFixed(3)}"/>`; };
+    const mark = (i: number): string => { const a = FROM + (SWEEP * i) / (N - 1), [x, y] = point(a, 164), [u, v] = point(a, 151); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${u.toFixed(1)} ${v.toFixed(1)}" style="--i:${(i / N).toFixed(3)}"/>`; };
     const all = Array.from({ length: N }, (_, i) => mark(i)).join('');
     for (const g of ['.dial-off', '.dial-lit']) this.el.querySelector(g)!.append(...svg(`<svg>${all}</svg>`).childNodes);
   }
-  set(share: number, goal: number): void {
-    if (goal !== this.goal) {
-      this.goal = goal;
-      const every = goal > 480 ? 120 : 60, list: string[] = [];
-      for (let m = every; m <= goal; m += every) { const [x, y] = point(FROM + (SWEEP * m) / goal, 134); list.push(`<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" data-at="${m / goal}">${m / 60}h</text>`); }
-      this.hours.replaceChildren(...svg(`<svg>${list.join('')}</svg>`).childNodes);
-      this.shown = -1;
-    }
+  set(share: number): void {
     const n = share <= 0 ? 0 : Math.max(1, Math.round(share * N));
     const [x, y] = point(FROM + SWEEP * share, 157.5);
     this.head.setAttribute('cx', x.toFixed(1)); this.head.setAttribute('cy', y.toFixed(1)); this.head.style.opacity = share > 0 && share < 1 ? '1' : '0';
     if (n === this.shown) return;
     [...this.lit.children].forEach((m, i) => m.classList.toggle('on', i < n));
-    this.hours.querySelectorAll('text').forEach((t) => t.classList.toggle('on', Number(t.dataset.at) <= share + 0.001));
     this.shown = n;
   }
 }
@@ -110,17 +102,16 @@ function timerView(): View {
   const go = pressable(h('button', { class: 'ignite', on: { click: begin } }), { grow: 1.03 });
   const hold = pressable(h('button', { class: 'hold', on: { click: () => { if (over()) { finish(); return; } feedback.tap(); if (focus.live?.since) focus.pause(); else { focus.resume(); fire.flare(); offerBubble(); } } } }), { grow: 1.04 });
   const right = pressable(h('button', { class: 'side-act', on: { click: () => { if (over()) { feedback.leap(); focus.extend(5); fire.flare(); } else finish(); } } }), { grow: 1.08 });
-  const run = h('div', { class: 'focus-controls' }, pressable(h('button', { class: 'side-act', 'aria-label': 'Delete this session', on: { click: askDrop } }, icon('trash'), h('span', null, 'Delete')), { grow: 1.08 }), hold,
-    right);
-  const fuse = new Fuse(length, setLength), picks = LENGTHS.map((m) => h('button', { on: { click: () => fuse.to(m) } }, m ? `${m}m` : 'No limit')), fuseBox = h('section', { class: 'fuse-box' }, fuse.el, h('div', { class: 'words fuse-words', role: 'group', 'aria-label': 'Usual lengths' }, picks));
+  const run = h('div', { class: 'focus-controls' }, hold, right, h('button', { class: 'drop-act', on: { click: askDrop } }, 'Delete this session'));
+  const fuse = new Fuse(length, setLength), picks = LENGTHS.map((m) => h('button', { on: { click: () => fuse.to(m) } }, m ? `${m}m` : 'No limit')), fuseBox = h('section', { class: 'fuse-box' }, fuse.el, h('div', { class: 'fuse-picks', role: 'group', 'aria-label': 'Usual lengths' }, picks));
   const stage = h('section', { class: 'hearth' }, h('i', { class: 'hearth-floor' }), fire.el, dial.el, h('button', { class: 'hearth-bead', 'aria-label': 'Poke him', on: { click: () => { bead.hop(14); fire.flare(); feedback.tap(); } } }, bead.el), time, line);
 
   const lanes = F.KINDS.map((k) => {
-    const done = h('b'), of = h('small', { class: 'num' }), bar = marks(0);
-    const el = pressable(h('button', { class: 'lane goal-card', 'data-kind': k, on: { click: () => choose(k) } }, h('span', { class: 'lane-top' }, h('span', { class: 'lane-name' }, KIND_NAME[k]), done, of), bar), { grow: 1.02 });
-    return { k, el, draw: (d: F.FocusDay): void => { const full = d[k] >= d.goals[k] * 60_000; done.textContent = F.hm(d[k]); of.textContent = full ? 'goal reached' : `of ${F.mins(d.goals[k])}`; bar.style.setProperty('--p', percent(Math.min(1, d[k] / (d.goals[k] * 60_000 || 1)))); el.classList.toggle('is-done', full); } };
+    const done = h('b'), bar = marks(0);
+    const el = pressable(h('button', { class: 'lane', 'data-kind': k, on: { click: () => choose(k) } }, h('span', { class: 'lane-top' }, h('span', { class: 'lane-name' }, KIND_NAME[k]), icon('check'), done), bar), { grow: 1.02 });
+    return { k, el, draw: (d: F.FocusDay): void => { const full = d[k] >= d.goals[k] * 60_000; done.textContent = F.hm(d[k]); el.setAttribute('aria-label', `${KIND_NAME[k]}, ${full ? 'goal reached, ' : ''}${F.hm(d[k])} of ${F.mins(d.goals[k])}`); bar.style.setProperty('--p', percent(Math.min(1, d[k] / (d.goals[k] * 60_000 || 1)))); el.classList.toggle('is-done', full); } };
   });
-  const list = h('div'), wrap = h('div', { class: 'burn' }, stage, fuseBox, h('div', { class: 'focus-acts' }, go, run), h('div', { class: 'lanes' }, lanes.map((l) => l.el)), list);
+  const list = h('div', { class: 'focus-log' }), wrap = h('div', { class: 'burn' }, h('div', { class: 'lanes', role: 'group', 'aria-label': 'What to focus on' }, lanes.map((l) => l.el)), stage, fuseBox, h('div', { class: 'focus-acts' }, go, run), list);
   const off = focus.subscribe(state);
   state(); won = reached(); setLength(length);
 
@@ -157,7 +148,7 @@ function timerView(): View {
     startText();
     go.hidden = !!l; run.hidden = !l;
     if (up) hold.replaceChildren(icon('check'), `Save ${F.hm(l!.target!)}`); else hold.replaceChildren(icon(now === 'paused' ? 'play' : 'pause'), now === 'paused' ? 'Continue' : 'Pause');
-    right.replaceChildren(icon(up ? 'plus' : 'check'), h('span', null, up ? '5 more' : 'Save')); right.setAttribute('aria-label', up ? 'Five more minutes' : 'Finish and save');
+    right.replaceChildren(icon(up ? 'plus' : 'check'), h('span', null, up ? '5 more min' : 'Finish')); right.setAttribute('aria-label', up ? 'Five more minutes' : 'Finish and save');
     for (const x of lanes) x.el.setAttribute('aria-pressed', String(x.k === kind));
     sessions(); tick();
   }
@@ -170,7 +161,7 @@ function timerView(): View {
     const [a, b] = l && over() ? ['Time’s up', `${F.hm(l.target!)} of ${KIND_NAME[l.kind].toLowerCase()} done`] : !l ? [reached() ? 'Goal reached' : `of ${F.mins(d.goals[kind])} today`, ''] : !l.since ? ['Paused', 'He keeps the embers warm'] : l.target ? [hot.name, `Ends at ${clockTime.format(new Date(Date.now() + left))}`] : [hot.name, hot.next ? `${hot.next} in ${hot.left} min` : 'As hot as it gets'];
     if (say.textContent !== a) say.textContent = a;
     if (next.textContent !== b) next.textContent = b;
-    dial.set(share, d.goals[kind]);
+    dial.set(share);
     fire.burn(l?.since ? F.heatOf(ms) : l ? 0.13 : 0, kind);
     wrap.style.setProperty('--hot', String(l?.since ? F.heatOf(ms) : l ? 0.22 : 0.1));
     for (const x of lanes) x.draw(d);
@@ -178,7 +169,7 @@ function timerView(): View {
       won = true;
       bead.mood('happy'); bead.hop(30); fire.flare(); feedback.finish();
       const r = stage.getBoundingClientRect();
-      burst(stage, { x: r.width / 2, y: 190, count: 30, colors: kind === 'study' ? ['#fff', '#ff5ce1', '#a62bff'] : ['#fff', '#ffb01f', '#ff4a0f'], spread: 210, size: 7 });
+      burst(stage, { x: r.width / 2, y: r.height * 0.42, count: 30, colors: kind === 'study' ? ['#fff', '#ff5ce1', '#a62bff'] : ['#fff', '#ffb01f', '#ff4a0f'], spread: 210, size: 7 });
       toast(d.done ? 'Both goals reached. This day is complete.' : `${KIND_NAME[kind]} goal reached for today`);
     }
   }

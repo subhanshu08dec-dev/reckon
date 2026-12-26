@@ -17,7 +17,7 @@
 
 /* Focus: the round controls of a timer, the main one long. */
 .ignite, .hold { min-height: 60px; border-radius: 30px; font-size: 18px; letter-spacing: -.02em; }
-.side-act { border-radius: 30px; }
+.side-act { border-radius: 30px; min-height: 60px; }
 .words button { min-width: 44px; }
 
 /* PDF desk and editor: the marker's yellow is the filled colour here. */

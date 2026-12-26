@@ -9,9 +9,9 @@ import { frames, reducedMotion } from './motion.ts';
  * with CSS, which the browser runs by itself. Small things in great number (sparks, rain, fireflies) are painted on a canvas.
  */
 const waves = (y: number, cls: string, fill: string, tall = 9): string => {
-  let d = `M-120 ${y}`;
-  for (let x = -120; x < 480; x += 60) d += `q15 ${-tall} 30 0t30 0`;
-  return `<path class="${cls}" d="${d}V820H-120Z" fill="${fill}"/>`;
+  let d = `M-360 ${y}`;
+  for (let x = -360; x < 720; x += 60) d += `q15 ${-tall} 30 0t30 0`;
+  return `<path class="${cls}" d="${d}V820H-360Z" fill="${fill}"/>`;
 };
 const pine = (x: number, y: number, s: number, c: string): string => `<path transform="translate(${x} ${y}) scale(${s})" d="M0-120 26-76H14L36-40H20L46 0H-46L-20-40H-36L-14-76H-26Z" fill="${c}"/>`;
 const cloud = (x: number, y: number, s: number, c: string, cls: string): string => `<g class="${cls}"><path transform="translate(${x} ${y}) scale(${s})" d="M-60 20a22 22 0 0 1 4-43 34 34 0 0 1 62-14 28 28 0 0 1 44 20 19 19 0 0 1 4 37Z" fill="${c}"/></g>`;
@@ -148,9 +148,12 @@ export function makeScene(id: SceneId): Scene {
   let halt = (): void => undefined;
   const size = new ResizeObserver(() => {
     // One and a half dots per point is plenty for specks of light, and keeps old phones cool.
-    const k = Math.min(devicePixelRatio, 1.5), W = canvas.clientWidth, H = canvas.clientHeight, s = Math.max(W / 360, H / 800);
+    const k = Math.min(devicePixelRatio, 1.5), W = canvas.clientWidth, H = canvas.clientHeight;
+    // A tablet on its side sees further left and right, instead of the middle very large.
+    const wide = W > H * 1.1, across = wide ? 760 : 360, x0 = wide ? -200 : 0, y0 = wide ? -75 : 0, s = Math.max(W / across, H / 800);
+    art.setAttribute('viewBox', `${x0} ${y0} ${across} 800`);
     canvas.width = W * k; canvas.height = H * k;
-    c.setTransform(s * k, 0, 0, s * k, ((W - 360 * s) / 2) * k, ((H - 800 * s) / 2) * k);
+    c.setTransform(s * k, 0, 0, s * k, ((W - across * s) / 2 - x0 * s) * k, ((H - 800 * s) / 2 - y0 * s) * k);
     if (reducedMotion()) p.paint?.(c, 3, 0, seeds);
   });
   size.observe(canvas);
