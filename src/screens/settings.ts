@@ -80,7 +80,7 @@ const PARTS: Part[] = [
       flag('focusRing', 'Ring when time is up', 'Off, you get a silent notification.', 'sound alarm bell', () => focus.tellPhone()),
       flag('focusAwake', 'Keep the screen on', 'While the Focus page is open.', 'awake sleep display')] },
     ...(window.Shell?.canFloat ? [{ items: [{ name: 'Floating widget', words: 'bubble overlay popup over other apps permission', make: floatRow }] }] : []),
-    { items: [act('Friends', 'Your code, and who is studying now.', 'code add invite dost', showFriends)] }] },
+    { title: 'Friends', items: [flag('showActive', 'Show when I’m active', 'Off, friends don’t see your green dot and last seen, and you don’t see theirs.', 'last seen online green dot privacy hide friends chat'), act('Friends', 'Your code, and who is studying now.', 'code add invite dost', showFriends)] }] },
   { id: 'pdf', name: 'PDF editor', about: 'Highlighter, cut-outs', icon: 'pencil', colour: '#0a84ff', groups: [
     { items: [
       flag('pdfResume', 'Reopen where I left', 'Closed in the middle of a PDF, the app opens on the same page.', 'resume continue last page'),

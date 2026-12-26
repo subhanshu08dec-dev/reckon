@@ -18,6 +18,7 @@ export interface Settings {
   remind: boolean; remindAt: string; remindEach: boolean;
   /** Focus: ring at the end, and keep the screen on while the timer page is open. */ focusRing: boolean; focusAwake: boolean;
   relaxAwake: boolean;
+  /** Friends see when the app was last open, and the other way round. */ showActive: boolean;
   /** PDF editor. */ pdfResume: boolean; pdfSnap: boolean; pdfCuts: boolean;
 }
 export interface AppData {
@@ -41,7 +42,7 @@ export const DEFAULTS: AppData = {
     theme: 'light', sound: true, haptics: true, autoUpdate: true, difficulty: 'normal', negatives: false, decimals: false,
     randomRound: true, track: true, lengthMode: 'questions', questions: 20, minutes: 2, goal: 40,
     autoTheme: false, lookSet: false, relaxScene: 'fire', relaxMinutes: 20, remind: true, remindAt: '19:00', remindEach: false,
-    focusRing: true, focusAwake: false, relaxAwake: true, pdfResume: true, pdfSnap: true, pdfCuts: true,
+    focusRing: true, focusAwake: false, relaxAwake: true, showActive: true, pdfResume: true, pdfSnap: true, pdfCuts: true,
   },
   configs: { add: { a: 2, b: 1 }, sub: { a: 2, b: 1 }, mul: { a: 1, b: 1 }, div: { a: 2, b: 1 } },
   progress: emptyProgress(),

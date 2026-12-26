@@ -35,7 +35,7 @@ export function friendsView(): View {
   const el = h('div'), paint: (() => void)[] = [];
   let error = '', seen = Date.now(), was: string | null = null;
   const sync = (): void => { if (!friends.circle || document.hidden) return; seen = Date.now(); void chats.inbox().catch(() => undefined); friends.sync().then(() => { if (error) { error = ''; draw(); } }, (e: Error) => { if (error !== e.message) { error = e.message; draw(); } }); };
-  const off = [friends.subscribe(draw), focus.subscribe(draw), chats.subscribe((person) => { if (person === null) draw(); })];
+  const off = [friends.subscribe(draw), focus.subscribe(draw), chats.subscribe((person) => { if (person === null) draw(); }), chats.onAround(draw)];
   draw(); sync();
   return { el: [el], tick: () => { paint.forEach((p) => p()); if (Date.now() - seen > 20_000) sync(); }, stop: () => off.forEach((f) => f()) };
 
@@ -55,7 +55,7 @@ export function friendsView(): View {
     return h('form', { class: 'friends-start', on: { submit: (e) => { e.preventDefault(); if (!name.value.trim()) { toast('Enter your name first.'); name.focus(); return; } name.blur(); void act(go, () => friends.join(name.value.trim())); } } },
       h('div', { class: 'pair-beads', 'aria-hidden': 'true' }, face({ id: 'e', name: '' }, 'study'), face({ id: 'f', name: '' }, 'practice')), h('h2', null, 'Focus with friends'),
       h('p', null, 'See when a friend is focusing and how far they are today. They see the same about you. You can also send each other messages, photos and PDFs.'), h('div', { class: 'field' }, name), go,
-      h('p', { class: 'control-note' }, 'Shared with friends you accept: your name, today’s focus time and goal, your focus streak, and whether your timer is running. Messages, photos and PDFs you send are kept on the server until you delete them or stop being friends. Files go after 60 days. You can leave at any time.'));
+      h('p', { class: 'control-note' }, 'Shared with friends you accept: your name, today’s focus time and goal, your focus streak, whether your timer is running, and when you last had the app open (you can turn that off in Settings). Messages, photos and PDFs you send are kept on the server until you delete them or stop being friends. Files go after 60 days. You can leave at any time.'));
   }
   function inside(c: NonNullable<typeof friends.circle>): (HTMLElement | string)[] {
     const code = h('input', { type: 'text', maxlength: 12, placeholder: 'Friend’s code', 'aria-label': 'Friend’s code', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false' });
@@ -79,16 +79,18 @@ export function friendsView(): View {
   }
   function choice(label: string, p: Person, work: () => Promise<void>, done: string): HTMLElement { return pressable(h('button', { class: 'add-go slim', 'aria-label': `${label} ${p.name}`, on: { click: (e) => void act(e.currentTarget as HTMLButtonElement, work, done) } }, label), { grow: 1.05 }); }
   function friendRow(x: Line, sum: (x: Line) => number): HTMLElement {
-    const line = h('small', { class: `num${x.live ? ' is-live' : ''}` }), total = h('b', { class: 'num' }), bar = marks(0);
+    const line = h('small', { class: `num${x.live ? ' is-live' : ''}${!x.me && chats.around(x.who.id)?.on ? ' is-here' : ''}` }), total = h('b', { class: 'num' }), bar = marks(0);
     const draw = (): void => {
-      const t = sum(x), text = x.live ? `${x.live === 'study' ? 'Studying' : 'Practising'} now` : x.streak ? `${x.streak}-day streak` : t ? 'Taking a break' : 'Not started yet';
+      const t = sum(x), text = x.live ? `${x.live === 'study' ? 'Studying' : 'Practising'} now` : !x.me && chats.around(x.who.id)?.on ? 'Active now' : x.streak ? `${x.streak}-day streak` : t ? 'Taking a break' : 'Not started yet';
       if (line.textContent !== text) line.textContent = text;
       const time = x.live ? running(t) : hm(t);
       if (total.textContent !== time) total.textContent = time;
       bar.style.setProperty('--p', percent(Math.min(1, t / (x.goal * 60_000 || 1))));
     };
     draw(); paint.push(draw);
-    const inner = [face(x.who, x.live, sum(x) > 0), h('span', { class: 'row-text' }, h('b', null, x.me ? `${x.who.name} (you)` : x.who.name), line, bar), h('span', { class: 'friend-time' }, total, h('small', { class: 'num' }, `of ${hm(x.goal * 60_000)}`))];
+    const f = face(x.who, x.live, sum(x) > 0);
+    if (!x.me && chats.around(x.who.id)?.on) f.append(h('i', { class: 'on-dot', role: 'img', 'aria-label': 'Active now' }));
+    const inner = [f, h('span', { class: 'row-text' }, h('b', null, x.me ? `${x.who.name} (you)` : x.who.name), line, bar), h('span', { class: 'friend-time' }, total, h('small', { class: 'num' }, `of ${hm(x.goal * 60_000)}`))];
     if (x.me) return h('div', { class: 'row friend' }, inner);
     // The whole line opens the chat, and the button says so.
     const c: Chat | undefined = chats.chat(x.who.id), open = (): void => { feedback.tap(); push({ name: 'chat', id: x.who.id }); };

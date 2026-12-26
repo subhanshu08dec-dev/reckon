@@ -17,6 +17,13 @@ import { askRemove, face } from './friends.ts';
  * holding a bubble lifts it out of the page to react, and pulling the page to the left shows the times.
  */
 const clock = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' }), weekday = new Intl.DateTimeFormat('en-IN', { weekday: 'long' }), date = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const midnight = (d: Date): number => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+/** How long ago, the way one would say it: just now, 3 min ago, at 2:10 pm, yesterday at 9:00 pm, on 12 Dec. */
+export function since(at: number, now = Date.now()): string {
+  const min = Math.floor((now - at) / 60_000), d = new Date(at), days = Math.round((midnight(new Date(now)) - midnight(d)) / 86_400_000);
+  return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : days <= 0 ? `today at ${clock.format(d)}` : days === 1 ? `yesterday at ${clock.format(d)}` : `on ${shortDate.format(d)}`;
+}
+const shortDate = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' });
 const size = (n: number): string => (n < 1e6 ? `${Math.max(1, Math.round(n / 1000))} KB` : `${(n / 1e6).toFixed(1)} MB`);
 const isPicture = (m: Msg): boolean => !!m.file?.type.startsWith('image/');
 /** A message in a few words, for lists and notes. */
@@ -36,16 +43,19 @@ export function chatScreen(id: string): Screen {
   const plus = h('button', { class: 'chat-plus', 'aria-label': 'Add a photo or PDF', 'aria-expanded': 'false', on: { click: () => more() } }, icon('plus')), pill = h('div', { class: 'chat-pill' }, quote, tray, h('div', { class: 'chat-line' }, field, smile, send)), emoji = h('div', { class: 'chat-emoji', hidden: true });
   const bar = h('div', { class: 'chat-bar' }, plus, pill), down = h('button', { class: 'chat-down', 'aria-label': 'To the newest message', hidden: true, on: { click: () => bottom(true) } }, icon('back'));
   const el = h('main', { class: 'chat' }, scroll, h('header', { class: 'chat-top' }, top), down, h('footer', { class: 'chat-foot' }, bar, emoji));
-  let files: { blob: Blob; name: string; w?: number; h?: number; url: string }[] = [], reply: Msg | null = null, near = true, first = true, wasTyping = false, typedAt = 0, olderNow = false, shut: () => void = () => undefined;
+  let files: { blob: Blob; name: string; w?: number; h?: number; url: string }[] = [], reply: Msg | null = null, near = true, first = true, wasTyping = false, typedAt = 0, ticking = 0, lastTop = 0, olderNow = false, shut: () => void = () => undefined;
   const played = new Set<string>();
 
-  const off = [chats.subscribe((person, fresh) => { if (person !== null && person !== id) return; const p = chats.problem(); if (p) toast(p); draw(fresh.length > 0); }), friends.subscribe(() => header()),
+  const off = [chats.subscribe((person, fresh) => { if (person !== null && person !== id) return; const p = chats.problem(); if (p) toast(p); draw(fresh.length > 0); }), friends.subscribe(() => header()), chats.onAround(() => header()),
     onPdf((what, a) => { if (what === 'imported') push({ name: 'pdf', id: a }); else if (what === 'busy') toast(`${a}…`, undefined, 2000); else if (what === 'error') toast(a); })];
   const sized = new ResizeObserver(() => { if (near) scroll.scrollTop = scroll.scrollHeight; });
   sized.observe(scroll); sized.observe(bar); pullForTimes(scroll, list);
 
   /* ---- The top: who it is ---- */
-  function header(): void { const w = who(), key = `${w.name}${w.live}`; if (top.dataset.key === key) return; top.dataset.key = key; top.replaceChildren(face(w, w.live), h('span', null, w.name, icon('next'))); top.setAttribute('aria-label', `${w.name}, details`); }
+  function header(): void {
+    const w = who(), a = chats.around(id), text = chats.isTyping(id) ? 'typing…' : a?.on ? 'Active now' : a ? `Last seen ${since(a.at)}` : '', key = `${w.name}${w.live}${a?.on}`, note = top.querySelector('small');
+    if (note && note.textContent !== text) { note.textContent = text; note.classList.toggle('on', !!a?.on); }
+    if (top.dataset.key === key) return; top.dataset.key = key; const f = face(w, w.live); if (a?.on) f.append(h('i', { class: 'on-dot' })); top.replaceChildren(f, h('span', null, w.name, icon('next')), h('small', { class: a?.on ? 'on' : '' }, text)); top.setAttribute('aria-label', `${w.name}, details`); }
   function about(): void {
     const w = who();
     feedback.tap();
@@ -64,7 +74,9 @@ export function chatScreen(id: string): Screen {
   }
   scroll.addEventListener('scroll', () => {
     const left = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop;
-    near = left < 60; down.hidden = left < 420;
+    // Only a finger moving up lets go of the end; a photo that makes the list longer does not.
+    if (left < 60) near = true; else if (scroll.scrollTop < lastTop - 1) near = false;
+    lastTop = scroll.scrollTop; down.hidden = near || left < 420;
     if (scroll.scrollTop < 300 && !olderNow && chats.of(id).more && chats.of(id).list.length) { olderNow = true; const was = scroll.scrollHeight; void chats.older(id).catch(() => undefined).then(() => { scroll.scrollTop += scroll.scrollHeight - was; olderNow = false; }); }
   }, { passive: true });
   const own = (m: Msg): boolean => !!m.state || m.from === chats.me;
@@ -79,7 +91,7 @@ export function chatScreen(id: string): Screen {
     all.forEach((m, i) => {
       const p = all[i - 1], n = all[i + 1], gap = !p || m.at - p.at > 30 * 60_000, ends = !n || own(n) !== own(m) || n.at - m.at > 90_000;
       if (gap) { const k = `t${m.client}`; keys.add(k); let r = rows.get(k); if (!r) rows.set(k, r = { el: stamp(m.at), sign: '' }); want.push(r.el); }
-      const say = m === lastOwn && !m.state && t.their ? (t.their.seen >= m.id ? `Read ${t.their.at ? clock.format(new Date(t.their.at)) : ''}` : t.their.got >= m.id ? 'Delivered' : 'Sent') : m === lastOwn && !m.state ? 'Sent' : '';
+      const say = m === lastOwn && !m.state && t.their ? (t.their.seen >= m.id ? `Seen ${t.their.at ? since(t.their.at) : ''}`.trim() : t.their.got >= m.id ? 'Delivered' : 'Sent') : m === lastOwn && !m.state ? 'Sent' : '';
       const sign = JSON.stringify([m.id, m.body, m.file?.path, m.taps, m.state, m.local, ends, m.reply && byId.has(m.reply)]), had = rows.get(m.client);
       let row = had?.el;
       if (!row || had!.sign !== sign) {
@@ -91,10 +103,11 @@ export function chatScreen(id: string): Screen {
       }
       row.style.setProperty('--done', String(m.done ?? 1)); row.classList.toggle('grouped', !gap && !!p && own(p) === own(m) && m.at - p.at <= 90_000);
       const s = row.querySelector('.msg-state'), text = m.state === 'failed' ? 'Not sent. Tap to try again.' : say;
-      if (s && s.textContent !== text) { const from = s.textContent; s.textContent = text; if (text && !m.state && !first) animate(s, [{ opacity: 0, transform: from ? 'none' : 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, fill: 'none' }); }
+      if (s && s.textContent !== text) { const from = s.textContent; s.textContent = text; if (text && !m.state && !first && !(from?.startsWith('Seen') && text.startsWith('Seen'))) animate(s, [{ opacity: 0, transform: from ? 'none' : 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 220, fill: 'none' }); }
       keys.add(m.client); want.push(row);
     });
     const typing = chats.isTyping(id);
+    header();
     if (typing) want.push(typingRow);
     for (const [k, r] of rows) if (!keys.has(k)) { rows.delete(k); if (r.el.isConnected && !first && !k.startsWith('t')) leave(r.el); else r.el.remove(); }
     const goners = [...list.children].filter((c) => c.classList.contains('going')).length;
@@ -363,8 +376,8 @@ export function chatScreen(id: string): Screen {
 
   return {
     el, nav: { back: true },
-    enter: () => { shut = chats.open(id); void chats.pull(id).catch((e: Error) => { if (!chats.of(id).list.length) toast(e.message); }); bottom(); },
-    leave: () => { shut(); off.forEach((f) => f()); sized.disconnect(); drafts.set(id, field.value); if (typedAt) chats.typing(id, false); for (const f of files) URL.revokeObjectURL(f.url); },
+    enter: () => { shut = chats.open(id); ticking = window.setInterval(() => { header(); draw(); }, 15_000); void chats.pull(id).catch((e: Error) => { if (!chats.of(id).list.length) toast(e.message); }); bottom(); },
+    leave: () => { clearInterval(ticking); shut(); off.forEach((f) => f()); sized.disconnect(); drafts.set(id, field.value); if (typedAt) chats.typing(id, false); for (const f of files) URL.revokeObjectURL(f.url); },
     back: () => { if (!emoji.hidden) { emoji.hidden = true; smile.classList.remove('on'); return true; } return false; },
   };
 }

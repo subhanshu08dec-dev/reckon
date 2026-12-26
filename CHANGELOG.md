@@ -2,6 +2,14 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.16.1
+
+- A green dot shows which friends are active right now, in the list and in the chat.
+- The chat shows when your friend was last seen.
+- Your last message says “Seen just now”, “Seen 3 min ago” and so on.
+- Show when I’m active, in Settings, Focus: turn it off to hide your last seen. You then don’t see your friends’ either.
+- Fixed: a chat with photos could stop following new messages.
+
 ## 1.16.0
 
 - Messages for friends. Open Focus, Friends, and tap the line under a friend’s name to write to them.

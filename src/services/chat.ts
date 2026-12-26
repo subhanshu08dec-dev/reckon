@@ -1,3 +1,4 @@
+import { store } from './store.ts';
 import { friends, KEY, rpc, SERVER, secretOf } from './friends.ts';
 
 /**
@@ -8,7 +9,7 @@ export type Fx = 'slam' | 'loud' | 'gentle' | 'ink';
 export interface FileInfo { path: string; name: string; type: string; size: number; w?: number; h?: number }
 export interface Msg { id: number; rev: number; from: string; client: string; at: number; body?: string; file?: FileInfo; fx?: Fx; reply?: number; taps?: Record<string, string>;
   /** Only while it is on its way from this phone. */ state?: 'sending' | 'failed'; local?: string; done?: number }
-interface Thread { list: Msg[]; rev: number; their: { seen: number; got: number; at: number } | null; /** Older ones may be on the server. */ more: boolean }
+interface Thread { list: Msg[]; rev: number; their: { seen: number; got: number; /** By the clock of this phone. */ at: number } | null; /** Older ones may be on the server. */ more: boolean }
 export interface Chat { person: string; name: string; last: Msg; unread: number }
 type Wire = Msg & { gone?: boolean };
 
@@ -51,10 +52,10 @@ function pull(person: string): Promise<void> {
   const work = (async () => {
     const s = secretOf(), t = of(person), first = !t.rev, seen = open === person && !document.hidden;
     if (!s) return;
-    const r = await rpc<{ list: Wire[]; rev: number; their: Thread['their'] }>('reckon_chat', { secret: s, person, after: t.rev, seen });
+    const r = await rpc<{ list: Wire[]; rev: number; their: (NonNullable<Thread['their']> & { now?: number }) | null }>('reckon_chat', { secret: s, person, after: t.rev, seen });
     const fresh = merge(t, r.list);
     if (first) t.more = r.list.length >= 50;
-    t.rev = r.list.length >= 200 ? r.list[r.list.length - 1].rev : Math.max(t.rev, first ? r.rev : (r.list.at(-1)?.rev ?? t.rev)); t.their = r.their;
+    t.rev = r.list.length >= 200 ? r.list[r.list.length - 1].rev : Math.max(t.rev, first ? r.rev : (r.list.at(-1)?.rev ?? t.rev)); t.their = r.their && { seen: r.their.seen, got: r.their.got, at: r.their.at ? r.their.at + (r.their.now ? Date.now() - r.their.now : 0) : 0 };
     if (seen) { const c = box.chats.find((x) => x.person === person); if (c?.unread) c.unread = 0; window.Shell?.chatSeen?.(person); }
     keep(person); preview(person); tell(person, first ? [] : fresh);
   })().finally(() => pulling.delete(person));
@@ -151,6 +152,23 @@ async function urlOf(path: string): Promise<string> {
   return now.url;
 }
 
+/* ---- Who is here ---- */
+const around = new Map<string, { on: boolean; at: number }>();
+let telling = 0;
+/** Says that this phone has the app open, or no longer has, and hears the same about the friends. */
+async function here(on = !document.hidden): Promise<void> {
+  const secret = secretOf(), shown = store.data.settings.showActive;
+  if (!secret) return;
+  const mine = ++telling;
+  if (!on) { void fetch(`${SERVER}/rest/v1/rpc/reckon_here`, { method: 'POST', keepalive: true, headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify({ secret, here: false, shown }) }).catch(() => undefined); return; }
+  const r = await rpc<Record<string, { on: boolean; ago: number }>>('reckon_here', { secret, here: true, shown });
+  if (mine !== telling) return;
+  around.clear();
+  for (const [id, x] of Object.entries(r)) around.set(id, { on: x.on, at: Date.now() - x.ago * 1000 });
+  for (const l of [...hereListeners]) l();
+}
+const hereListeners = new Set<() => void>();
+
 /* ---- The live line ---- */
 let ws: WebSocket | null = null, joined = false, beat = 0, wait = 1000, again = 0;
 function line(fresh = false): void {
@@ -167,6 +185,7 @@ function line(fresh = false): void {
     if (m.event !== 'broadcast') return;
     const from = m.payload.payload?.from ?? '', what = m.payload.event;
     if (what === 'typing' || what === 'still') { if (what === 'typing') typing.set(from, Date.now() + 7000); else typing.delete(from); tell(from); setTimeout(() => tell(from), 7100); return; }
+    if (what === 'here') { void here().catch(() => undefined); return; }
     if (what === 'message') typing.delete(from);
     if (from === open) void pull(from).catch(() => undefined); else if (what === 'message') void inbox().catch(() => undefined);
   };
@@ -182,6 +201,9 @@ export const chats = {
   chat: (person: string): Chat | undefined => box.chats.find((c) => c.person === person),
   of, pull, inbox, urlOf,
   /** What went wrong last, told once. */ problem(): string { const p = problem; problem = ''; return p; },
+  /** Whether a friend has the app open, and when that was last. Unknown for someone who hides it. */
+  around: (person: string): { on: boolean; at: number } | undefined => around.get(person),
+  onAround(fn: () => void): () => void { hereListeners.add(fn); return () => hereListeners.delete(fn); },
   isTyping: (person: string): boolean => (typing.get(person) ?? 0) > Date.now(),
   subscribe(fn: (person: string | null, fresh: Msg[]) => void): () => void { listeners.add(fn); return () => listeners.delete(fn); },
   open(person: string): () => void {
@@ -230,10 +252,14 @@ export function startChats(arrived: (chat: Chat) => void): void {
     for (const c of box.chats) if (!ids.has(c.person)) { threads.delete(c.person); try { localStorage.removeItem(`${PLACE}.${c.person}`); } catch { /* blocked */ } }
     if (box.chats.some((c) => !ids.has(c.person))) { box.chats = box.chats.filter((c) => ids.has(c.person)); write(PLACE, box); }
     if (s === had) return;
+    around.clear(); if (s) void here().catch(() => undefined);
     had = s; box = { me: '', topic: '', chats: [] }; threads.clear(); write(PLACE, box); ws?.close(); phone(); catchUp();
   });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { const w = ws; ws = null; joined = false; clearInterval(beat); clearTimeout(again); w?.close(); } else { line(); catchUp(); } });
+  document.addEventListener('visibilitychange', () => { void here().catch(() => undefined); if (document.hidden) { const w = ws; ws = null; joined = false; clearInterval(beat); clearTimeout(again); w?.close(); } else { line(); catchUp(); } });
   addEventListener('online', () => { line(true); for (const [person, t] of threads) for (const m of t.list) if (m.state === 'failed') chats.retry(person, m.client); });
   setInterval(() => { if (!document.hidden && !joined && secretOf()) void inbox().catch(() => undefined); }, 25_000);
+  setInterval(() => { if (!document.hidden) void here().catch(() => undefined); }, 40_000);
+  store.subscribe((n, b) => { if (n.settings.showActive !== b.settings.showActive) void here().catch(() => undefined); });
+  void here().catch(() => undefined);
   phone(); line(); if (had) catchUp();
 }
