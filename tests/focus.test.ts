@@ -23,11 +23,11 @@ test('a day needs both goals', () => {
   let f = F.emptyFocus();
   assert.deepEqual(f.goals, { study: 300, practice: 180 });
   f = F.addSession(f, run('study', at(24, 6), at(24, 16)), 0);
-  assert.equal(f.days['2026-12-24'].done, false); assert.equal(F.completion(f.days['2026-12-24']), 300 / 480, 'extra study does not count as practice'); assert.equal(F.heat(f.days['2026-12-24']), 2);
+  assert.equal(f.days['2026-12-24'].done, false); assert.equal(F.completion(f.days['2026-12-24']), 300 / 480, 'extra study does not count as practice'); assert.equal(F.heat(f.days['2026-12-24']), 3);
   const l = run('practice', at(24, 17), at(24, 20)), days = F.daysNow(f, l, 0);
   assert.equal(days['2026-12-24'].done, true); assert.equal(f.days['2026-12-24'].done, false, 'the running session is only counted in');
   f = F.addSession(f, l, 0);
-  assert.equal(currentStreak(f.days, '2026-12-25'), 1); assert.equal(F.heat(f.days['2026-12-24']), 3);
+  assert.equal(currentStreak(f.days, '2026-12-25'), 1); assert.equal(F.heat(f.days['2026-12-24']), 5);
   const less = F.removeSession(f, l.id);
   assert.equal(less.days['2026-12-24'].done, false); assert.equal(less.sessions.length, 1);
   assert.deepEqual(F.removeSession(less, at(24, 6)).days, {}, 'nothing left, no day left');
@@ -63,4 +63,8 @@ test('a session with a length stops there, however late it is looked at', () => 
   assert.equal(F.liveMs(l, 9e8), 25 * 60_000); assert.equal(F.isOver(l, 9e8), true);
   const p = F.pauseLive(l, 9e8); assert.equal(p.parts[1][1], 100_000 + 24 * 60_000); assert.equal(F.isOver(p, 9e9), true);
   assert.equal(F.readLive(JSON.stringify(l))!.target, 25 * 60_000); assert.equal('target' in F.readLive(JSON.stringify({ ...l, target: -4 }))!, false);
+});
+test('a day climbs one colour with every quarter, and only a finished one is green', () => {
+  assert.deepEqual([[0, false], [0.004, true], [0.249, true], [0.25, true], [0.5, true], [0.75, true], [0.999, true], [1, true]].map(([s, some]) => F.heatStep(s as number, some as boolean, false)), [0, 1, 1, 2, 3, 4, 4, 4]);
+  assert.equal(F.heatStep(1, true, true), 5); assert.equal(F.heat(undefined), 0);
 });

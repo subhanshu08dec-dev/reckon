@@ -39,3 +39,6 @@
 [data-op='rev'] { --op: #6155f5; --op-lit: #8b82ff; --op-deep: #4336c9; --op-mark: #5145dd; }
 [data-op] { --op-ink: #fff; }
 :root[data-look='dark'] [data-op] { --op-mark: var(--op-lit); }
+/* How far a day got: under a half in reds, over a half in yellows, one step for each quarter. A finished day has the colour of its page. */
+:root { --heat-1: #9a1120; --heat-2: #dc3a34; --heat-3: #e3a51f; --heat-4: #ffe27d; }
+.heat-ink-1 { --heat: var(--heat-1); } .heat-ink-2 { --heat: var(--heat-2); } .heat-ink-3 { --heat: var(--heat-3); } .heat-ink-4 { --heat: var(--heat-4); }

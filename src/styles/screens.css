@@ -175,7 +175,9 @@ p.streak-number.is-lit, .streak-number.is-lit .roll-now { background: linear-gra
 .cal-day:disabled { color: var(--ink-3); }
 .cal-day.join-l { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .cal-day.join-r { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
-.cal-day.some::after { content: ''; position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.500px; border-radius: 50%; background: #ff6a1f; }
+.cal-day.some::after { content: ''; position: absolute; left: 50%; bottom: 2px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--heat, #ff6a1f); }
+/* On a white card the yellows are a little deeper, so a small dot can be seen. */
+:root:not([data-look='dark']) .cal-day.heat-ink-3 { --heat: #cf8600; } :root:not([data-look='dark']) .cal-day.heat-ink-4 { --heat: #f0bb00; }
 .cal-day.is-today:not(.done) { box-shadow: inset 0 0 0 2px var(--ink-3); }
 .cal-day.picked > span { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #fff; color: #131418; box-shadow: 0 3px 8px rgb(20 24 30 / .3); }
 .cal-detail { margin-top: 12px; font-size: 15px; color: var(--ink-2); }

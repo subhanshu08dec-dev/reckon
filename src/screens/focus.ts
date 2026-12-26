@@ -218,7 +218,7 @@ function dashboardView(): View {
     setFigures(number, String(now));
     words2.textContent = d.done ? 'Today is complete.' : `${left.join(' and ')} to go today.`;
     bead.mood(d.done ? 'happy' : now ? 'calm' : 'asleep'); fire.burn(d.done ? 1 : now ? 0.72 + Math.min(0.28, now / 30) : 0.1);
-    week.replaceChildren(...Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)).map((x) => h('div', { class: `ember${days[x]?.done ? ' on' : ''}${x === k ? ' now' : ''}`, 'aria-label': `${longDay(x)}: ${percent(F.completion(days[x]))} done` }, h('i', { style: { '--p': percent(F.completion(days[x])) } }, days[x]?.done && icon('check')), h('span', { 'aria-hidden': 'true' }, narrow.format(toDate(x))))));
+    week.replaceChildren(...Array.from({ length: 7 }, (_, i) => addDays(k, i - 6)).map((x) => h('div', { class: `ember heat-ink-${F.heat(days[x])}${days[x]?.done ? ' on' : ''}${x === k ? ' now' : ''}`, 'aria-label': `${longDay(x)}: ${percent(F.completion(days[x]))} done` }, h('i', { style: { '--p': percent(F.completion(days[x])) } }, days[x]?.done && icon('check')), h('span', { 'aria-hidden': 'true' }, narrow.format(toDate(x))))));
     rest.replaceChildren(...tiles(days, k, now), heatCard(days, k), graphCard(days, k));
   };
   el.append(hero, rest);
@@ -226,7 +226,7 @@ function dashboardView(): View {
   return { el: [el], stop: ((off) => () => { off(); fire.stop(); })(focus.subscribe(draw)) };
 }
 function tiles(days: F.Focus['days'], k: DayKey, now: number): HTMLElement[] {
-  const best = longestStreak(days), won = Object.values(days).filter((d) => d.done).length, avg = F.averageCompletion(days, k), minutes = Math.floor(F.totalMs(days) / 60_000);
+  const best = longestStreak(days), won = Object.values(days).filter((d) => d.done).length, avg = F.averageCompletion(days, k), since = addDays(k, -13), recent = F.totalMs(Object.fromEntries(Object.entries(days).filter(([x]) => x >= since && x <= k)));
   const last = (n: number): DayKey[] => Array.from({ length: n }, (_, i) => addDays(k, i - n + 1));
   const fig = (text: string): HTMLElement => { const e = h('div', { class: 'figures' }); setFigures(e, text); return e; };
   // Completion as a sun on its way over the sky.
@@ -238,7 +238,7 @@ function tiles(days: F.Focus['days'], k: DayKey, now: number): HTMLElement[] {
     h('section', { class: 'tile tile-long' }, h('h3', null, 'Longest streak'), fig(String(best)), h('p', null, best > now ? `${plural(best - now, 'day')} to match it` : best ? 'You’re on it right now' : 'Starts with one full day'), marks(best ? now / best : 0)),
     h('section', { class: 'tile tile-won' }, h('h3', null, 'Successful days'), fig(String(won)), h('div', { class: 'dots', 'aria-hidden': 'true' }, last(28).map((x) => h('i', { class: days[x]?.done ? 'on' : '' }))), h('p', null, 'last 4 weeks')),
     h('section', { class: 'tile tile-avg wide' }, h('h3', null, 'Average completion'), fig(percent(avg)), sun),
-    h('section', { class: 'tile tile-sum wide' }, h('h3', null, 'Total focus minutes'), fig(minutes.toLocaleString('en-IN')), h('p', null, 'last 2 weeks'), wave))];
+    h('section', { class: 'tile tile-sum wide' }, h('h3', null, 'Total focus hours'), fig(plain(recent)), h('p', null, 'last 2 weeks'), wave))];
 }
 function heatCard(days: F.Focus['days'], now: DayKey): HTMLElement {
   const body = h('div'), detail = h('p', { class: 'cal-detail', 'aria-live': 'polite' });
@@ -271,7 +271,7 @@ function heatCard(days: F.Focus['days'], now: DayKey): HTMLElement {
   const pick = words(['Month', '6 months'], kept.heat, (i) => { kept.heat = i; const from = body.offsetHeight; draw(); body.style.overflow = 'clip'; animate(body, [{ height: `${from}px` }, { height: `${body.offsetHeight}px` }], { duration: 260, easing: 'cubic-bezier(.2, .9, .3, 1)', fill: 'none' }).finished.catch(() => undefined).then(() => { body.style.overflow = ''; }); });
   draw();
   return h('section', { class: 'tile tile-heat' }, h('div', { class: 'tile-head' }, h('h2', null, 'Heat map'), pick), body, detail,
-    h('div', { class: 'heat-key', 'aria-hidden': 'true' }, h('span', null, h('i', { class: 'heat heat-1' }), 'Under half'), h('span', null, h('i', { class: 'heat heat-2' }), 'Over half'), h('span', null, h('i', { class: 'heat heat-3' }, h('i')), 'Completed')));
+    h('div', { class: 'heat-key', 'aria-hidden': 'true' }, ['Under 25%', '25 to 50%', '50 to 75%', 'Over 75%', 'Completed'].map((t, i) => h('span', null, h('i', { class: `heat heat-${i + 1}` }, i === 4 && h('i')), t))));
 }
 /** One column a day, one mark for every half hour: study below, practice on top. */
 function graphCard(days: F.Focus['days'], now: DayKey): HTMLElement {

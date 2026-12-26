@@ -1,3 +1,4 @@
+import { heatStep } from '../core/focus.ts';
 import { dayKey, monthGrid, toDate, type DayKey } from '../core/dates.ts';
 import { currentStreak, longestStreak } from '../core/progress.ts';
 import type { Screen } from '../router.ts';
@@ -53,7 +54,7 @@ function calendar(days: typeof store.data.progress.days, today: DayKey): HTMLEle
       ...cells.map((k, i) => {
         if (!k) return h('span');
         const row = cells.slice(i - (i % 7), i - (i % 7) + 7);
-        return h('button', { class: `cal-day ${joins(days, row, i % 7)}${days[k]?.asked && !days[k].done ? ' some' : ''}${k === today ? ' is-today' : ''}`, disabled: k > today, 'aria-label': describe(k),
+        return h('button', { class: `cal-day ${joins(days, row, i % 7)}${days[k]?.asked && !days[k].done ? ` some heat-ink-${heatStep(days[k].asked / (days[k].goal ?? store.data.settings.goal), true, false)}` : ''}${k === today ? ' is-today' : ''}`, disabled: k > today, 'aria-label': describe(k),
           on: { click: (e) => { grid.querySelector('.picked')?.classList.remove('picked'); (e.currentTarget as HTMLElement).classList.add('picked'); detail.textContent = describe(k); } } }, h('span', { class: 'num' }, toDate(k).getDate()));
       }));
     detail.textContent = y === t.getFullYear() && m === t.getMonth() ? describe(today) : 'Tap a day to see its practice.';

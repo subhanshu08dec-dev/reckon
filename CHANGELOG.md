@@ -2,6 +2,12 @@
 
 The app shows the points under the newest heading when an update is ready, so write them for the person using it.
 
+## 1.15.2
+
+- The Focus heat map shows how far you got: deep red, red, amber and light yellow, one step for every quarter of your goal. Green is only for a completed day.
+- The week in Progress and the dots in the Streak calendar use the same colours.
+- Total focus time is now in hours and counts the last 2 weeks.
+
 ## 1.15.1
 
 - The app opens cleanly: its icon first, then the whole page with its glass at once. Nothing appears bit by bit or moves down any more, and the opening screen matches your dark or light theme.

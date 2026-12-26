@@ -64,8 +64,10 @@ export function completion(d: FocusDay | undefined): number {
   const goal = KINDS.reduce((t, k) => t + d.goals[k], 0) * MINUTE;
   return goal ? KINDS.reduce((t, k) => t + Math.min(d[k], d.goals[k] * MINUTE), 0) / goal : 0;
 }
-/** Colour step of the heat map: nothing, very faded, light, done. */
-export const heat = (d: FocusDay | undefined): 0 | 1 | 2 | 3 => (!d || d.study + d.practice <= 0 ? 0 : d.done ? 3 : completion(d) < 0.5 ? 1 : 2);
+/** Colour step for a day: nothing, then a quarter at a time from deep red to light yellow, and green only for a day that is done. */
+export type Heat = 0 | 1 | 2 | 3 | 4 | 5;
+export const heatStep = (share: number, some: boolean, done: boolean): Heat => (!some ? 0 : done ? 5 : ((1 + Math.min(3, Math.floor(share * 4))) as Heat));
+export const heat = (d: FocusDay | undefined): Heat => (d ? heatStep(completion(d), d.study + d.practice > 0, d.done) : 0);
 
 /** Every day since the first one counts, also those without focus. Today joins in once it is done. */
 export function averageCompletion(days: Focus['days'], today: DayKey): number {
